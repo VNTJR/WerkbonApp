@@ -173,6 +173,7 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
   }
 
   async function versturenKlik() {
+    if (versturen) return; // voorkomt een dubbele tik vlak na elkaar vóórdat de knop disabled is
     setVersturen(true);
     setFout(null);
     try {
