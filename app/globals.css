@@ -5,3 +5,28 @@
 html {
   color-scheme: light;
 }
+
+body {
+  @apply bg-achtergrond text-donker;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-[#9A3412];
+  }
+  .btn-secondary {
+    @apply btn bg-white text-donker border border-donker;
+  }
+  .card {
+    @apply bg-white rounded-2xl p-4;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-donker/70;
+  }
+  .input {
+    @apply w-full rounded-xl border border-[#CFCCC5] px-4 py-3 text-base outline-none focus:border-accent;
+  }
+}

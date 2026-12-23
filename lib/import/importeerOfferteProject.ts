@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type WerkbonClient = SupabaseClient<any, any, any>;
 import { parsePad } from "./parsePad";
 import type { ImportInput, ImportRapport } from "./types";
