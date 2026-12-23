@@ -25,6 +25,7 @@ export async function importeerOfferteProject(
     .from("projecten")
     .insert({
       naam: input.project.naam,
+      status: input.project.status ?? "actief",
       adres: input.project.adres ?? null,
       klantnaam: input.project.klantnaam ?? null,
       teamleader_deal_id: input.project.teamleader_deal_id ?? null,

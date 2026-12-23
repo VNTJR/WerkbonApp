@@ -36,6 +36,8 @@ export interface OfferteGroepInput {
 export interface ImportInput {
   project: {
     naam: string;
+    /** Standaard "actief" -- een gewonnen deal/geaccepteerde offerte betekent dat het project start. */
+    status?: "gepland" | "actief" | "opgeleverd";
     adres?: string | null;
     klantnaam?: string | null;
     teamleader_deal_id?: string | null;
