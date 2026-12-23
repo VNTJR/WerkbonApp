@@ -8,6 +8,8 @@ export interface OfferteRegelRow {
   begroot_aantal: number | null;
   eenheid: string | null;
   volgorde: number;
+  /** Puur opgebouwd uit arbeids-calculatieregels -- bepaalt of de Voortgang- en Uren-blokken deze regel tonen. */
+  arbeid: boolean;
 }
 
 export interface OfferteGroepRow {
@@ -36,6 +38,13 @@ export interface FotoRow {
   opslagpad: string;
 }
 
+/** Daadwerkelijk gewerkte uren van één persoon op één offerteregel, op de dag van deze werkbon. */
+export interface UrenStand {
+  medewerker_id: string;
+  offerte_regel_id: string;
+  uren: number;
+}
+
 export interface WerkbonData {
   project: { id: string; naam: string; adres: string | null };
   groepen: OfferteGroepRow[];
@@ -48,4 +57,5 @@ export interface WerkbonData {
     fotos: FotoRow[];
   } | null;
   standen: VoortgangStand[];
+  uren: UrenStand[];
 }

@@ -12,7 +12,7 @@ export async function laadWerkbonData(supabase: WerkbonClient, projectId: string
     supabase.from("offerte_groepen").select("id, pad, ruimte, fase, deelproject, volgorde").eq("project_id", projectId).order("volgorde"),
     supabase
       .from("offerte_regels_view")
-      .select("id, groep_id, omschrijving, regelsoort, begroot_aantal, eenheid, volgorde")
+      .select("id, groep_id, omschrijving, regelsoort, begroot_aantal, eenheid, volgorde, arbeid")
       .neq("regelsoort", "opslag") // opslag is nooit zichtbaar voor het veld
       .order("volgorde"),
     supabase.from("medewerkers_view").select("id, naam").eq("actief", true).order("naam"),
@@ -32,13 +32,14 @@ export async function laadWerkbonData(supabase: WerkbonClient, projectId: string
 
   const alleRegelIds = groepenMetRegels.flatMap((g) => g.regels.map((r) => r.id));
 
-  const [{ data: werkbon }, { data: voortgangRows }] = await Promise.all([
-    supabase
-      .from("werkbonnen")
-      .select("id, opmerking, werkbon_aanwezigheid(medewerker_id, dagdeel), fotos(id, opslagpad)")
-      .eq("project_id", projectId)
-      .eq("datum", datum)
-      .maybeSingle(),
+  const { data: werkbon } = await supabase
+    .from("werkbonnen")
+    .select("id, opmerking, werkbon_aanwezigheid(medewerker_id, dagdeel), fotos(id, opslagpad)")
+    .eq("project_id", projectId)
+    .eq("datum", datum)
+    .maybeSingle();
+
+  const [{ data: voortgangRows }, { data: urenRows }] = await Promise.all([
     alleRegelIds.length > 0
       ? supabase
           .from("voortgang")
@@ -46,6 +47,7 @@ export async function laadWerkbonData(supabase: WerkbonClient, projectId: string
           .in("offerte_regel_id", alleRegelIds)
           .order("gemeld_op", { ascending: false })
       : Promise.resolve({ data: [] }),
+    werkbon ? supabase.from("uren").select("medewerker_id, offerte_regel_id, uren").eq("werkbon_id", werkbon.id) : Promise.resolve({ data: [] }),
   ]);
 
   // Per offerteregel telt alleen de laatst gemelde stand.
@@ -76,5 +78,6 @@ export async function laadWerkbonData(supabase: WerkbonClient, projectId: string
       offerte_regel_id,
       ...s,
     })),
+    uren: urenRows ?? [],
   };
 }

@@ -9,10 +9,13 @@ import type { Dagdeel, FotoRow, WerkbonData } from "@/lib/werkbon/types";
 
 type AanwezigheidState = Record<string, Dagdeel | undefined>;
 type VoortgangState = Record<string, { percentage?: number; werkelijk_aantal?: number }>;
+/** medewerker_id -> offerte_regel_id -> uren */
+type UrenState = Record<string, Record<string, number>>;
 
 interface Draft {
   aanwezigheid: AanwezigheidState;
   voortgang: VoortgangState;
+  uren: UrenState;
   opmerking: string;
 }
 
@@ -51,6 +54,23 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
     return a;
   }, [data.bestaandeWerkbon]);
 
+  const urenInitieel = useMemo<UrenState>(() => {
+    const u: UrenState = {};
+    for (const stand of data.uren) {
+      if (!u[stand.medewerker_id]) u[stand.medewerker_id] = {};
+      u[stand.medewerker_id][stand.offerte_regel_id] = stand.uren;
+    }
+    return u;
+  }, [data.uren]);
+
+  const arbeidsregels = useMemo(
+    () =>
+      data.groepen.flatMap((g) =>
+        g.regels.filter((r) => r.arbeid).map((r) => ({ ...r, groepLabel: g.deelproject ?? g.fase ?? g.ruimte }))
+      ),
+    [data.groepen]
+  );
+
   // Concept lokaal laden (overschrijft de server-stand als er een nieuwer
   // concept ligt, bv. na een crash of slecht bereik voor het versturen) --
   // als lazy init i.p.v. een effect, zodat er geen setState-na-mount-render
@@ -59,6 +79,8 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
 
   const [aanwezigheid, setAanwezigheid] = useState<AanwezigheidState>(() => conceptInitieel?.aanwezigheid ?? aanwezigheidInitieel);
   const [voortgang, setVoortgang] = useState<VoortgangState>(() => conceptInitieel?.voortgang ?? standenInitieel);
+  const [uren, setUren] = useState<UrenState>(() => conceptInitieel?.uren ?? urenInitieel);
+  const [urenPersoon, setUrenPersoon] = useState<string | null>(null);
   const [opmerking, setOpmerking] = useState(() => conceptInitieel?.opmerking ?? data.bestaandeWerkbon?.opmerking ?? "");
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [fotos, setFotos] = useState<FotoRow[]>(data.bestaandeWerkbon?.fotos ?? []);
@@ -72,12 +94,12 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
   useEffect(() => {
     if (verzonden) return;
     try {
-      const draft: Draft = { aanwezigheid, voortgang, opmerking };
+      const draft: Draft = { aanwezigheid, voortgang, uren, opmerking };
       localStorage.setItem(draftKey(data.project.id, data.datum), JSON.stringify(draft));
     } catch {
       // localStorage niet beschikbaar (bv. privénavigatie) -- concept gaat dan verloren, niet blokkerend
     }
-  }, [aanwezigheid, voortgang, opmerking, data.project.id, data.datum, verzonden]);
+  }, [aanwezigheid, voortgang, uren, opmerking, data.project.id, data.datum, verzonden]);
 
   useEffect(() => {
     const nieuw = fotos.filter((f) => !(f.id in fotoUrls));
@@ -112,6 +134,10 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
 
   function zetAantal(regelId: string, aantal: number) {
     setVoortgang((prev) => ({ ...prev, [regelId]: { werkelijk_aantal: aantal } }));
+  }
+
+  function zetUren(medewerkerId: string, regelId: string, waarde: number) {
+    setUren((prev) => ({ ...prev, [medewerkerId]: { ...prev[medewerkerId], [regelId]: waarde } }));
   }
 
   async function fotoToevoegen(bestand: File) {
@@ -161,11 +187,18 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
         })
         .map(([offerte_regel_id, stand]) => ({ offerte_regel_id, ...stand }));
 
+      const gewijzigdeUren = Object.entries(uren).flatMap(([medewerker_id, perRegel]) =>
+        Object.entries(perRegel)
+          .filter(([regelId, waarde]) => urenInitieel[medewerker_id]?.[regelId] !== waarde)
+          .map(([offerte_regel_id, waarde]) => ({ medewerker_id, offerte_regel_id, uren: waarde }))
+      );
+
       await verstuurWerkbon({
         projectId: data.project.id,
         datum: data.datum,
         aanwezigheid: aanwezigheidLijst,
         gewijzigdeVoortgang,
+        gewijzigdeUren,
         opmerking,
       });
 
@@ -232,8 +265,9 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
           <h2 className="text-base font-bold">Voortgang per titelblok</h2>
           {data.groepen.map((groep) => {
             const isOpen = !!open[groep.id];
-            const zichtbareRegels = groep.regels.filter((r) => r.regelsoort !== "opslag");
+            const zichtbareRegels = groep.regels.filter((r) => r.arbeid);
             const gereed = zichtbareRegels.filter((r) => voortgang[r.id]?.percentage === 100).length;
+            if (zichtbareRegels.length === 0) return null; // alleen materiaal/materieel in dit titelblok -- via dashboard/inkoop
             return (
               <div key={groep.id} className="flex flex-col gap-2 border-b border-[#E7E5E0] pb-3 last:border-0 last:pb-0">
                 <button
@@ -301,6 +335,54 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
               </div>
             );
           })}
+        </section>
+
+        <section className="card flex flex-col gap-3">
+          <h2 className="text-base font-bold">Uren registratie</h2>
+          <p className="text-xs text-donker/60">
+            Daadwerkelijk gewerkte uren per persoon per offertepost, voor de nacalculatie. Los van de aanwezigheid hierboven.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {data.medewerkers
+              .filter((m) => aanwezigheid[m.id] !== undefined)
+              .map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setUrenPersoon(m.id)}
+                  className={`min-h-[44px] rounded-full border border-donker px-4 text-sm font-semibold ${
+                    urenPersoon === m.id ? "bg-donker text-white" : "bg-white text-donker"
+                  }`}
+                >
+                  {m.naam}
+                </button>
+              ))}
+          </div>
+          {data.medewerkers.every((m) => aanwezigheid[m.id] === undefined) && (
+            <p className="text-sm text-donker/60">Vink hierboven eerst aan wie er vandaag was.</p>
+          )}
+          {urenPersoon && (
+            <div className="flex flex-col gap-3 pt-1">
+              {arbeidsregels.map((regel) => (
+                <div key={regel.id} className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">{regel.omschrijving}</span>
+                    <span className="text-xs text-donker/60">{regel.groepLabel}</span>
+                  </div>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.5"
+                    min="0"
+                    className="input max-w-[90px] text-right"
+                    placeholder="0"
+                    defaultValue={uren[urenPersoon]?.[regel.id] ?? ""}
+                    onChange={(e) => zetUren(urenPersoon, regel.id, parseFloat(e.target.value) || 0)}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="card flex flex-col gap-3">

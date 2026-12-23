@@ -9,6 +9,8 @@ export interface VerstuurWerkbonInput {
   aanwezigheid: { medewerker_id: string; dagdeel: Dagdeel }[];
   /** Alleen de regels waarvan de stand sinds het laden daadwerkelijk is gewijzigd. */
   gewijzigdeVoortgang: { offerte_regel_id: string; percentage?: number | null; werkelijk_aantal?: number | null }[];
+  /** Alleen de uren-invoer die sinds het laden daadwerkelijk is gewijzigd. */
+  gewijzigdeUren: { medewerker_id: string; offerte_regel_id: string; uren: number }[];
   opmerking: string;
 }
 
@@ -57,6 +59,19 @@ export async function verstuurWerkbon(input: VerstuurWerkbonInput): Promise<{ we
       }))
     );
     if (voortgangErr) throw new Error(`Voortgang opslaan mislukt: ${voortgangErr.message}`);
+  }
+
+  if (input.gewijzigdeUren.length > 0) {
+    const { error: urenErr } = await supabase.from("uren").upsert(
+      input.gewijzigdeUren.map((u) => ({
+        werkbon_id: werkbon.id,
+        medewerker_id: u.medewerker_id,
+        offerte_regel_id: u.offerte_regel_id,
+        uren: u.uren,
+      })),
+      { onConflict: "werkbon_id,medewerker_id,offerte_regel_id" }
+    );
+    if (urenErr) throw new Error(`Uren opslaan mislukt: ${urenErr.message}`);
   }
 
   return { werkbon_id: werkbon.id };

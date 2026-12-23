@@ -6,6 +6,16 @@ import type { ImportInput, ImportRapport } from "./types";
 
 const MARGE = 0.01; // floating-point-tolerantie bij bedragvergelijkingen
 
+// Calculatie-regeltypes die als "arbeid" tellen (zie bouwopdracht §2). Een
+// offerteregel is alleen "arbeid" als ZIJN begroting uitsluitend uit deze
+// typen bestaat -- combineert hij arbeid met materiaal/materieel, dan telt
+// hij niet mee (voortgang/uren worden dan niet in het veld getoond).
+const ARBEID_TYPES = new Set(["medewerker", "eigen uren", "uitzendkracht", "inhuur"]);
+
+function isArbeidsregel(begroting: ImportInput["groepen"][number]["regels"][number]["begroting"]): boolean {
+  return begroting.length > 0 && begroting.every((b) => b.type != null && ARBEID_TYPES.has(b.type.toLowerCase()));
+}
+
 /**
  * Importeert een project + offerte (groepen/regels) + bevroren begroting uit
  * een gestructureerd object. Herbruikbaar voor zowel de testproject-import
@@ -80,6 +90,7 @@ export async function importeerOfferteProject(
           eenheidsprijs: regel.eenheidsprijs ?? null,
           teamleader_line_ref: regel.teamleader_line_ref ?? null,
           volgorde: regelIndex,
+          arbeid: isArbeidsregel(regel.begroting),
         })
         .select("id")
         .single();
