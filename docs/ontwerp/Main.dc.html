@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Werkbon voortgang</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B1F24}a:hover{color:#C2410C}
+</style>
+</helmet>
+<div style="width: 390px; height: 1320px; box-sizing: border-box; background: #F4F3EF; font-family: Inter, system-ui, sans-serif; color: #1B1F24; display: flex; flex-direction: column">
+  <header style="background: #1B1F24; color: #FFFFFF; padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #C9CDD2">WERKBON · MA 23 NOV</span>
+    <button type="button" aria-label="Ander project kiezen" style="all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700">Korreweg 60
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <span style="font-size: 14px; color: #C9CDD2">Totaalrenovatie met uitbouw</span>
+  </header>
+
+  <main style="padding: 16px; display: flex; flex-direction: column; gap: 16px">
+
+    <section style="background: #FFFFFF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Wie was er vandaag?</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+          <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.toggle}}" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #1B1F24; background: {{p.bg}}; color: {{p.fg}}; font: 600 14px Inter, sans-serif; cursor: pointer">{{p.name}}</button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #5B6168">Alleen aanwezigheid, geen uren.</p>
+    </section>
+
+    <section style="background: #FFFFFF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Voortgang per titelblok</h2>
+        <a href="#" style="font-size: 13px; font-weight: 600">Alle 8</a>
+      </div>
+      <sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <span style="font-size: 15px; font-weight: 600">{{row.name}}</span>
+            <span style="font-size: 15px; font-weight: 700">{{row.pctLabel}}</span>
+          </div>
+          <sc-if value="{{row.hasTag}}" hint-placeholder-val="{{false}}">
+            <span style="align-self: flex-start; background: #FDEEE5; color: #9A3412; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px">{{row.tag}}</span>
+          </sc-if>
+          <div style="height: 8px; background: #E7E5E0; border-radius: 4px; overflow: hidden">
+            <div style="height: 8px; width: {{row.barW}}; background: #1B1F24; border-radius: 4px"></div>
+          </div>
+          <div style="display: flex; gap: 4px">
+            <sc-for list="{{row.steps}}" as="st" hint-placeholder-count="5">
+              <button type="button" aria-pressed="{{st.pressed}}" onClick="{{st.pick}}" style="flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid #CFCCC5; background: {{st.bg}}; color: {{st.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{st.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+      <p style="margin: 0; font-size: 13px; color: #5B6168">Mijlpaal op gereed? Kantoor verstuurt dan de termijnfactuur.</p>
+    </section>
+
+    <section style="background: #FFFFFF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Foto's</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <div style="aspect-ratio: 1; background: #E7E5E0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5B6168">Foto 1</div>
+        <div style="aspect-ratio: 1; background: #E7E5E0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5B6168">Foto 2</div>
+        <button type="button" aria-label="Foto toevoegen" style="aspect-ratio: 1; border: 1.5px dashed #9A968E; background: #FFFFFF; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B6168" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+        </button>
+      </div>
+    </section>
+
+    <section style="background: #FFFFFF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <label for="opm" style="font-size: 16px; font-weight: 700">Opmerking voor kantoor</label>
+      <textarea id="opm" rows="3" placeholder="Bijv. levering kozijnen schuift naar donderdag" style="box-sizing: border-box; width: 100%; border: 1px solid #CFCCC5; border-radius: 10px; padding: 12px; font: 400 15px Inter, sans-serif; resize: none"></textarea>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <a href="Meerwerk.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #FFFFFF; border: 1.5px solid #C2410C; color: #9A3412; border-radius: 12px; font-size: 14px; font-weight: 700; text-decoration: none">+ Meer/minderwerk</a>
+      <a href="Inkoop.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #FFFFFF; border: 1.5px solid #1B1F24; color: #1B1F24; border-radius: 12px; font-size: 14px; font-weight: 700; text-decoration: none">+ Inkoop</a>
+    </div>
+
+    <button type="button" style="min-height: 56px; border: 0; border-radius: 14px; background: #C2410C; color: #FFFFFF; font: 700 16px Inter, sans-serif; cursor: pointer">Werkbon versturen</button>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pct: { sloop: 100, ruw: 75, dak: 25, inst: 0 }, here: { niels: true, uitv: true, leer: false, oa: false } };
+  }
+  renderVals() {
+    var s = this.state;
+    var self = this;
+    var blocks = [
+      { id: 'sloop', name: 'Sloopwerk', tag: '' },
+      { id: 'ruw', name: 'Fundering & ruwbouw uitbouw', tag: 'Mijlpaal · termijn 2' },
+      { id: 'dak', name: 'Dak uitbouw', tag: '' },
+      { id: 'inst', name: 'Installaties E & W', tag: '' }
+    ];
+    var rows = blocks.map(function (b) {
+      var p = s.pct[b.id];
+      return {
+        name: b.name, tag: b.tag, hasTag: !!b.tag,
+        pctLabel: p === 100 ? 'Gereed' : p + '%',
+        barW: p + '%',
+        steps: [0, 25, 50, 75, 100].map(function (v) {
+          var on = v === p;
+          return {
+            label: v === 100 ? 'Gereed' : v + '%',
+            pressed: on ? 'true' : 'false',
+            bg: on ? '#1B1F24' : '#FFFFFF',
+            fg: on ? '#FFFFFF' : '#1B1F24',
+            pick: function () { var n = Object.assign({}, self.state.pct); n[b.id] = v; self.setState({ pct: n }); }
+          };
+        })
+      };
+    });
+    var people = [['niels', 'Niels'], ['uitv', 'Uitvoerder'], ['leer', 'Leerling'], ['oa', 'Onderaannemer']].map(function (x) {
+      var on = !!s.here[x[0]];
+      return {
+        name: x[1], pressed: on ? 'true' : 'false',
+        bg: on ? '#1B1F24' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1B1F24',
+        toggle: function () { var n = Object.assign({}, self.state.here); n[x[0]] = !on; self.setState({ here: n }); }
+      };
+    });
+    return { rows: rows, people: people };
+  }
+}
+</script>
+</body>
+</html>

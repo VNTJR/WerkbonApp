@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Kantoor inbox</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B1F24}a:hover{color:#C2410C}
+</style>
+</helmet>
+<div style="min-height: 940px; box-sizing: border-box; background: #F4F3EF; font-family: Inter, system-ui, sans-serif; color: #1B1F24">
+  <header style="background: #1B1F24; color: #FFFFFF">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 32px; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <span style="font-size: 16px; font-weight: 700">Verbouwgroep Noord <span style="font-weight: 500; color: #C9CDD2">· Kantoor</span></span>
+      <nav aria-label="Hoofdmenu" style="display: flex; flex-wrap: wrap; gap: 4px">
+        <a href="Kantoor.dc.html" aria-current="page" style="color: #FFFFFF; background: #343A41; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 14px; border-radius: 8px">Inbox</a>
+        <a href="Dashboard.dc.html" style="color: #E3E5E8; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 14px; border-radius: 8px">Projectbewaking</a>
+        <a href="Main.dc.html" style="color: #E3E5E8; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 14px; border-radius: 8px">Werkbon-app</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">Inbox</h1>
+        <span style="font-size: 14px; color: #5B6168">Alles wat uit het veld binnenkomt, met de volgende actie erbij.</span>
+      </div>
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600">Project
+        <select style="min-height: 40px; border: 1px solid #CFCCC5; border-radius: 8px; padding: 0 10px; font: 500 14px Inter, sans-serif; background: #FFFFFF; color: #1B1F24">
+          <option>Alle projecten</option>
+          <option>Korreweg 60</option>
+          <option>Virgil</option>
+        </select>
+      </label>
+    </div>
+
+    <div role="group" aria-label="Filter op soort" style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="6">
+        <button type="button" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #1B1F24; background: {{f.bg}}; color: {{f.fg}}; font: 600 14px Inter, sans-serif; cursor: pointer">{{f.label}} · {{f.count}}</button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section aria-label="Meldingen" style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border-radius: 14px; overflow: hidden">
+        <div style="display: grid; grid-template-columns: 140px minmax(0, 1fr) 170px; gap: 16px; padding: 12px 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #5B6168; border-bottom: 1px solid #ECEAE5">
+          <span>SOORT</span><span>MELDING</span><span>STATUS</span>
+        </div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+          <button type="button" aria-pressed="{{r.pressed}}" onClick="{{r.pick}}" style="all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 140px minmax(0, 1fr) 170px; gap: 16px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #ECEAE5; background: {{r.rowBg}}">
+            <span style="justify-self: start; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: {{r.tBg}}; color: {{r.tFg}}; border: 1px solid {{r.tBorder}}">{{r.typeLabel}}</span>
+            <span style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+              <span style="font-size: 15px; font-weight: 600">{{r.title}}</span>
+              <span style="font-size: 13px; color: #5B6168">{{r.project}} · {{r.by}} · {{r.when}}</span>
+            </span>
+            <span style="font-size: 13px; font-weight: 600; color: {{r.sFg}}">{{r.status}}</span>
+          </button>
+        </sc-for>
+      </section>
+
+      <aside aria-label="Details" style="flex: 1 1 380px; min-width: 0; background: #FFFFFF; border-radius: 14px; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: {{sel.tBg}}; color: {{sel.tFg}}; border: 1px solid {{sel.tBorder}}">{{sel.typeLabel}}</span>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 700">{{sel.title}}</h2>
+          <span style="font-size: 14px; color: #5B6168">{{sel.project}} · gemeld door {{sel.by}}, {{sel.when}}</span>
+        </div>
+
+        <sc-if value="{{sel.hasPhoto}}" hint-placeholder-val="{{true}}">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+            <div style="aspect-ratio: 4 / 3; background: #E7E5E0; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5B6168">Foto</div>
+            <div style="aspect-ratio: 4 / 3; background: #E7E5E0; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5B6168">Foto</div>
+            <div style="aspect-ratio: 4 / 3; background: #E7E5E0; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5B6168">Foto</div>
+          </div>
+        </sc-if>
+
+        <dl style="margin: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); row-gap: 10px; column-gap: 12px; font-size: 14px">
+          <sc-for list="{{sel.fields}}" as="fl" hint-placeholder-count="4">
+            <dt style="color: #5B6168">{{fl.k}}</dt>
+            <dd style="margin: 0; font-weight: 600">{{fl.v}}</dd>
+          </sc-for>
+        </dl>
+
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #5B6168">VERLOOP</span>
+          <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{sel.steps}}" as="st" hint-placeholder-count="4">
+              <li style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: {{st.weight}}; color: {{st.fg}}">
+                <span style="width: 20px; height: 20px; border-radius: 10px; flex: none; box-sizing: border-box; border: 2px solid {{st.ring}}; background: {{st.dot}}"></span>
+                {{st.label}}
+              </li>
+            </sc-for>
+          </ol>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" style="flex: 1 1 200px; min-height: 48px; border: 0; border-radius: 10px; background: #C2410C; color: #FFFFFF; font: 700 15px Inter, sans-serif; cursor: pointer">{{sel.action}}</button>
+          <button type="button" style="flex: 0 1 auto; min-height: 48px; padding: 0 16px; border: 1px solid #1B1F24; border-radius: 10px; background: #FFFFFF; color: #1B1F24; font: 600 14px Inter, sans-serif; cursor: pointer">Markeer als verwerkt</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { filter: 'alles', sel: 'm1' };
+  }
+  renderVals() {
+    var s = this.state;
+    var self = this;
+    var types = {
+      werkbon: { label: 'Werkbon', bg: '#ECEAE5', fg: '#1B1F24', border: '#ECEAE5' },
+      meer: { label: 'Meer/minderwerk', bg: '#FDEEE5', fg: '#9A3412', border: '#FDEEE5' },
+      inkoop: { label: 'Inkoop', bg: '#E6EEFB', fg: '#1E3A8A', border: '#E6EEFB' },
+      mijlpaal: { label: 'Mijlpaal', bg: '#1B1F24', fg: '#FFFFFF', border: '#1B1F24' },
+      blokkade: { label: 'Blokkade', bg: '#FFFFFF', fg: '#9A3412', border: '#C2410C' }
+    };
+    var items = [
+      { id: 'm1', type: 'meer', title: 'Stalen ligger zwaarder uitgevoerd', project: 'Korreweg 60', by: 'Revano', when: 'vandaag 16:12', status: 'Wacht op prijs', urgent: true, photo: true,
+        fields: [['Soort', 'Meerwerk · vaste prijs'], ['Titelblok', 'Fundering & ruwbouw uitbouw'], ['Hoeveelheid', '1 post'], ['Opdracht door', 'Klant'], ['Klant geïnformeerd', 'Ja']],
+        steps: ['Gemeld', 'Prijs door Niels', 'Offerte in Teamleader', 'Akkoord klant', 'In begroting', 'Gefactureerd'], at: 1, action: 'Naar Niels voor prijs' },
+      { id: 'p1', type: 'mijlpaal', title: 'Fundering & ruwbouw uitbouw gereed', project: 'Korreweg 60', by: 'Revano', when: 'vandaag 16:05', status: 'Klaar om te factureren', urgent: true, photo: true,
+        fields: [['Termijn', '2 van 5'], ['Bedrag', '€ 29.240 excl. btw'], ['Voortgang titelblok', 'Gereed']],
+        steps: ['Mijlpaal gereed', 'Termijnfactuur verstuurd', 'Betaald'], at: 1, action: 'Termijnfactuur maken in Teamleader' },
+      { id: 'i1', type: 'inkoop', title: 'Bouwmaat · bon 118734', project: 'Korreweg 60', by: 'Jelmer', when: 'vandaag 11:40', status: 'Wacht op factuur', urgent: false, photo: true,
+        fields: [['Leverancier', 'Bouwmaat Groningen'], ['Bedrag', '€ 412,60 excl. btw'], ['Gekoppeld aan', 'Kalkzandsteen binnenblad, Spouwisolatie PIR 100 mm'], ['Factuur', 'Nog niet in de inbox']],
+        steps: ['Bon geregistreerd', 'Factuur gematcht', 'Goedgekeurd', 'Betaald'], at: 1, action: 'Koppel aan factuur' },
+      { id: 'i2', type: 'inkoop', title: 'Technische Unie · PO-VG-03', project: 'Virgil', by: 'Niels', when: 'gisteren', status: 'Factuur gematcht', urgent: false, photo: false,
+        fields: [['Leverancier', 'Technische Unie'], ['Bedrag', '€ 1.186,00 excl. btw'], ['Gekoppeld aan', 'Titelblok Installaties W'], ['Factuur', 'Automatisch gematcht op PO-nummer']],
+        steps: ['PO geregistreerd', 'Factuur gematcht', 'Goedgekeurd', 'Betaald'], at: 2, action: 'Goedkeuren en betalen' },
+      { id: 'm2', type: 'meer', title: 'Extra radiator badkamer, direct uitgevoerd', project: 'Virgil', by: 'Niels', when: 'gisteren', status: 'Akkoord ter plekke', urgent: false, photo: true,
+        fields: [['Soort', 'Meerwerk · regie'], ['Dagdelen', '2 halve dagen'], ['Materiaal', 'Gekoppeld aan PO-VG-03'], ['Handtekening klant', 'Ja, 21 dec']],
+        steps: ['Gemeld en getekend', 'Regie verzameld', 'Factuur gemaakt', 'Gefactureerd'], at: 1, action: 'Regiefactuur voorbereiden' },
+      { id: 'w1', type: 'werkbon', title: 'Werkbon ma 21 dec', project: 'Korreweg 60', by: 'Revano', when: 'gisteren', status: 'Nieuw', urgent: false, photo: true,
+        fields: [['Aanwezig', 'Revano (dag), Jelmer (dag), Anton (½)'], ['Voortgang', 'Fundering & ruwbouw 50 → 75%'], ['Opmerking', 'Levering kozijnen schuift naar donderdag']],
+        steps: ['Binnen', 'Dagdelen geboekt', 'Voortgang bijgewerkt'], at: 0, action: 'Werkbon verwerken' },
+      { id: 'b1', type: 'blokkade', title: 'Kozijnen geleverd do i.p.v. di', project: 'Korreweg 60', by: 'Revano', when: 'gisteren', status: 'Open', urgent: false, photo: false,
+        fields: [['Oorzaak', 'Leverancier'], ['Gevolg', 'Titelblok Kozijnen start 2 dagen later'], ['Uit werkbon', 'ma 21 dec']],
+        steps: ['Gemeld', 'Planning aangepast', 'Klant geïnformeerd'], at: 0, action: 'Planning aanpassen' },
+      { id: 'm3', type: 'meer', title: 'Tegelwerk toilet vervalt', project: 'Korreweg 60', by: 'Niels', when: '18 dec', status: 'Akkoord klant', urgent: false, photo: false,
+        fields: [['Soort', 'Minderwerk'], ['Titelblok', 'Afbouw'], ['Bedrag', '− € 650 excl. btw'], ['Akkoord', 'Per mail, 18 dec']],
+        steps: ['Gemeld', 'Prijs door Niels', 'Offerte in Teamleader', 'Akkoord klant', 'In begroting', 'Verrekend'], at: 4, action: 'Verwerken in begroting' }
+    ];
+    var filterDefs = [['alles', 'Alles'], ['werkbon', 'Werkbonnen'], ['meer', 'Meer/minderwerk'], ['inkoop', 'Inkoop'], ['mijlpaal', 'Mijlpalen'], ['blokkade', 'Blokkades']];
+    var filters = filterDefs.map(function (x) {
+      var on = s.filter === x[0];
+      var count = x[0] === 'alles' ? items.length : items.filter(function (i) { return i.type === x[0]; }).length;
+      return { label: x[1], count: count, pressed: on ? 'true' : 'false', bg: on ? '#1B1F24' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1B1F24', pick: function () { self.setState({ filter: x[0] }); } };
+    });
+    function deco(i) {
+      var t = types[i.type];
+      return {
+        id: i.id, title: i.title, project: i.project, by: i.by, when: i.when, status: i.status,
+        typeLabel: t.label, tBg: t.bg, tFg: t.fg, tBorder: t.border,
+        sFg: i.urgent ? '#9A3412' : '#1B1F24', hasPhoto: i.photo, action: i.action,
+        fields: i.fields.map(function (f) { return { k: f[0], v: f[1] }; }),
+        steps: i.steps.map(function (l, n) {
+          var done = n < i.at, cur = n === i.at;
+          return { label: l, dot: done ? '#1B1F24' : '#FFFFFF', ring: cur ? '#C2410C' : (done ? '#1B1F24' : '#CFCCC5'), fg: (done || cur) ? '#1B1F24' : '#5B6168', weight: cur ? '700' : '500' };
+        })
+      };
+    }
+    var visible = items.filter(function (i) { return s.filter === 'alles' || i.type === s.filter; });
+    var rows = visible.map(function (i) {
+      var d = deco(i);
+      var on = i.id === s.sel;
+      d.pressed = on ? 'true' : 'false';
+      d.rowBg = on ? '#F7F1EC' : '#FFFFFF';
+      d.pick = function () { self.setState({ sel: i.id }); };
+      return d;
+    });
+    var selItem = items.filter(function (i) { return i.id === s.sel; })[0] || items[0];
+    return { filters: filters, rows: rows, sel: deco(selItem) };
+  }
+}
+</script>
+</body>
+</html>

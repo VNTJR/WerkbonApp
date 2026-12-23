@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Inkoop registreren</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#FDEEE5}
+</style>
+</helmet>
+<div style="width: 390px; height: 1220px; box-sizing: border-box; background: #F4F3EF; font-family: Inter, system-ui, sans-serif; color: #1B1F24; display: flex; flex-direction: column">
+  <header style="background: #1B1F24; color: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+    <a href="Main.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; min-height: 32px; display: flex; align-items: center">← Werkbon Korreweg 60</a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 700">Inkoop registreren</h1>
+  </header>
+
+  <main style="padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <section style="background: #FFFFFF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 14px; font-weight: 600">Soort document</span>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{docs}}" as="d" hint-placeholder-count="4">
+            <button type="button" aria-pressed="{{d.pressed}}" onClick="{{d.pick}}" style="min-height: 44px; border-radius: 10px; border: 1px solid #1B1F24; background: {{d.bg}}; color: {{d.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{d.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="lev" style="font-size: 14px; font-weight: 600">Leverancier</label>
+        <input id="lev" placeholder="Bijv. Bouwmaat Groningen" style="box-sizing: border-box; min-height: 48px; border: 1px solid #CFCCC5; border-radius: 10px; padding: 0 12px; font: 500 15px Inter, sans-serif">
+      </div>
+      <div style="display: grid; grid-template-columns: 3fr 2fr; gap: 8px">
+        <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+          <label for="nr" style="font-size: 14px; font-weight: 600">{{numLabel}}</label>
+          <input id="nr" placeholder="{{numHint}}" style="box-sizing: border-box; width: 100%; min-height: 48px; border: 1px solid #CFCCC5; border-radius: 10px; padding: 0 12px; font: 500 15px Inter, sans-serif">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+          <label for="bd" style="font-size: 14px; font-weight: 600">Bedrag excl.</label>
+          <input id="bd" inputmode="decimal" placeholder="€ optioneel" style="box-sizing: border-box; width: 100%; min-height: 48px; border: 1px solid #CFCCC5; border-radius: 10px; padding: 0 12px; font: 500 15px Inter, sans-serif">
+        </div>
+      </div>
+      <button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; border: 1.5px dashed #9A968E; background: #FFFFFF; border-radius: 12px; font: 600 14px Inter, sans-serif; color: #1B1F24; cursor: pointer">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B1F24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+        Foto van de bon maken
+      </button>
+    </section>
+
+    <section style="background: #FFFFFF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Koppelen aan</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #E7E5E0; padding: 4px; border-radius: 12px">
+        <sc-for list="{{links}}" as="l" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{l.pressed}}" onClick="{{l.pick}}" style="min-height: 44px; border: 0; border-radius: 9px; background: {{l.bg}}; color: {{l.fg}}; font: 700 13px Inter, sans-serif; cursor: pointer">{{l.label}}</button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{showTb}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="tb2" style="font-size: 14px; font-weight: 600">Titelblok</label>
+          <select id="tb2" style="min-height: 48px; border: 1px solid #CFCCC5; border-radius: 10px; padding: 0 12px; font: 500 15px Inter, sans-serif; background: #FFFFFF; color: #1B1F24">
+            <option>Fundering &amp; ruwbouw uitbouw</option>
+            <option>Sloopwerk</option>
+            <option>Dak uitbouw</option>
+            <option>Kozijnen</option>
+            <option>Installaties E &amp; W</option>
+            <option>Afbouw</option>
+          </select>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showRegels}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 14px; font-weight: 600">Offerteregels op deze bon</span>
+          <sc-for list="{{regels}}" as="r" hint-placeholder-count="4">
+            <button type="button" aria-pressed="{{r.pressed}}" onClick="{{r.toggle}}" style="display: flex; align-items: center; gap: 12px; min-height: 52px; border: 1px solid {{r.border}}; border-radius: 10px; background: {{r.rowBg}}; padding: 8px 12px; font: 500 14px Inter, sans-serif; color: #1B1F24; text-align: left; cursor: pointer">
+              <span style="width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #1B1F24; background: {{r.boxBg}}; display: flex; align-items: center; justify-content: center; flex: none">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+              </span>
+              <span style="display: flex; flex-direction: column; gap: 2px">
+                <span style="font-weight: 600">{{r.name}}</span>
+                <span style="font-size: 12px; color: #5B6168">{{r.qty}}</span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #5B6168">{{linkHint}}</p>
+    </section>
+
+    <div style="background: #ECEAE5; border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.45; color: #1B1F24">Kantoor koppelt deze registratie via het nummer aan de factuur die in de inbox binnenkomt.</div>
+
+    <button type="button" style="min-height: 56px; border: 0; border-radius: 14px; background: #C2410C; color: #FFFFFF; font: 700 16px Inter, sans-serif; cursor: pointer">Inkoop opslaan</button>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1220}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { doc: 'bon', link: 'regels', sel: { r1: true, r2: true, r3: false, r4: false } };
+  }
+  renderVals() {
+    var s = this.state;
+    var self = this;
+    var docDefs = { bon: ['Bon', 'Bonnummer', 'Bijv. 118734'], factuur: ['Factuur', 'Factuurnummer', 'Bijv. F2026-0412'], pakbon: ['Pakbon', 'Pakbonnummer', 'Bijv. PB-55102'], po: ['PO', 'PO-nummer', 'Bijv. PO-KW60-07'] };
+    var docs = Object.keys(docDefs).map(function (k) {
+      var on = s.doc === k;
+      return { label: docDefs[k][0], pressed: on ? 'true' : 'false', bg: on ? '#1B1F24' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1B1F24', pick: function () { self.setState({ doc: k }); } };
+    });
+    var linkDefs = [['regels', 'Offerteregels', 'Vink aan wat er op deze bon staat. Het dashboard boekt de kosten op die regels.'], ['titel', 'Titelblok', 'Kantoor verdeelt de kosten binnen het titelblok.'], ['buiten', 'Buiten offerte', 'Algemene kosten of meerwerk. Kantoor koppelt dit aan een meerwerkmelding of aan de algemene kosten.']];
+    var links = linkDefs.map(function (x) {
+      var on = s.link === x[0];
+      return { label: x[1], pressed: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#1B1F24' : '#4A4F55', pick: function () { self.setState({ link: x[0] }); } };
+    });
+    var hint = linkDefs.filter(function (x) { return x[0] === s.link; })[0][2];
+    var regelDefs = [
+      ['r1', 'Kalkzandsteen binnenblad', '14,5 m²'],
+      ['r2', 'Spouwisolatie PIR 100 mm', '14,5 m²'],
+      ['r3', 'Lateien en stalen ligger', '1 post'],
+      ['r4', 'Lijm, ankers en kleinmateriaal', '1 post']
+    ];
+    var regels = regelDefs.map(function (x) {
+      var on = !!s.sel[x[0]];
+      return {
+        name: x[1], qty: x[2], pressed: on ? 'true' : 'false',
+        boxBg: on ? '#1B1F24' : '#FFFFFF', rowBg: on ? '#F7F6F3' : '#FFFFFF', border: on ? '#1B1F24' : '#CFCCC5',
+        toggle: function () { var n = Object.assign({}, self.state.sel); n[x[0]] = !on; self.setState({ sel: n }); }
+      };
+    });
+    return {
+      docs: docs, links: links, regels: regels, linkHint: hint,
+      numLabel: docDefs[s.doc][1], numHint: docDefs[s.doc][2],
+      showTb: s.link !== 'buiten', showRegels: s.link === 'regels'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+{
+  "project": {
+    "naam": "Totaalrenovatie Prins Bernhardlaan 5",
+    "adres": "Prins Bernhardlaan 5, 9765 AK Paterswolde",
+    "klantnaam": "Saida van Til",
+    "offertenummer": "2026 / 65",
+    "offertedatum": "2026-11-24",
+    "aanbetaling_bedrag": 4000.00,
+    "totaal_excl_btw": 25752.59
+  },
+  "groepen": [
+    {
+      "pad": "Algemeen - Sloop en demontage",
+      "regels": [
+        { "omschrijving": "Sloop-, verwijderings- en demontagewerkzaamheden", "regelsoort": "normaal", "bedrag": 2880.00, "csv_regels": [2] },
+        { "omschrijving": "Afvoer bouw- en sloopafval: 9 m³ portaalcontainer", "regelsoort": "verrekenpost", "begroot_aantal": 1, "eenheid": "container", "eenheidsprijs": 510.00, "bedrag": 510.00, "csv_regels": [3] }
+      ]
+    },
+    {
+      "pad": "Algemeen - Doorbraak constructief HEA",
+      "regels": [
+        { "omschrijving": "Afvoer puin: 3 m³ portaalcontainer", "regelsoort": "normaal", "bedrag": 195.00, "csv_regels": [4] },
+        { "omschrijving": "Stelpost - constructieberekening", "regelsoort": "stelpost", "bedrag": 700.00, "csv_regels": [5] },
+        { "omschrijving": "Stelpost - HEA160 balk op koker, gemenied en gestraald, incl. las- en zaagwerk", "regelsoort": "stelpost", "bedrag": 2250.00, "csv_regels": [6] },
+        { "omschrijving": "Constructie- en afbouwmaterialen afwerking HEA", "regelsoort": "normaal", "bedrag": 350.00, "csv_regels": [7] },
+        { "omschrijving": "Constructie-, timmer- en montagewerkzaamheden", "regelsoort": "normaal", "bedrag": 1920.00, "csv_regels": [8] }
+      ]
+    },
+    {
+      "pad": "Algemeen - Installatie en elektra - Elektra installatie",
+      "regels": [
+        { "omschrijving": "Aanleggen en verplaatsen van 10 elektra-, schakel- en verlichtingspunten", "regelsoort": "normaal", "bedrag": 600.00, "csv_regels": [9] },
+        { "omschrijving": "Elektramaterialen 10 punten", "regelsoort": "normaal", "bedrag": 375.00, "csv_regels": [10] }
+      ]
+    },
+    {
+      "pad": "Algemeen - Installatie en elektra - Voorbereiding Leidingwerk keuken en Wasmachine/Droger",
+      "regels": [
+        { "omschrijving": "Water- en afvoerleidingen spoelbak, vaatwasser en Quooker", "regelsoort": "normaal", "bedrag": 600.00, "csv_regels": [11, 12] },
+        { "omschrijving": "Aanleggen en verplaatsen van waterleidingen en riolering", "regelsoort": "normaal", "bedrag": 720.00, "csv_regels": [13] },
+        { "omschrijving": "Diamantboring Ø80", "regelsoort": "normaal", "bedrag": 75.00, "csv_regels": [14] },
+        { "omschrijving": "Materialen voor 4 afzonderlijke elektragroepen", "regelsoort": "normaal", "bedrag": 725.00, "csv_regels": [15, 16] },
+        { "omschrijving": "Aanleggen van 4 afzonderlijke elektragroepen", "regelsoort": "normaal", "bedrag": 360.00, "csv_regels": [17] },
+        { "omschrijving": "Aanleggen en verplaatsen van 6 elektra-, schakel- en verlichtingspunten", "regelsoort": "normaal", "bedrag": 360.00, "csv_regels": [18] }
+      ]
+    },
+    {
+      "pad": "Algemeen - Installatie en elektra - A/R voorziening tbv vvw verdeler",
+      "regels": [
+        { "omschrijving": "Aanvoer- en retourleiding naar vloerverwarmingsverdeler", "regelsoort": "normaal", "bedrag": 720.00, "csv_regels": [19] },
+        { "omschrijving": "Stroomvoorziening vloerverwarmingspomp (wcd)", "regelsoort": "normaal", "bedrag": 125.00, "csv_regels": [20] }
+      ]
+    },
+    {
+      "pad": "Algemeen - Installatie en elektra - Vloerverwarming",
+      "regels": [
+        { "omschrijving": "Ingefreesd vloerverwarmingssysteem tot 70 m², incl. RVS-verdeler met pompstation, primer en dichtzetten sleuven", "regelsoort": "normaal", "bedrag": 3395.00, "csv_regels": [21, 22, 23] }
+      ]
+    },
+    {
+      "pad": "Algemeen - Constructie en timmerwerk - Verlaagd plafond keuken",
+      "regels": [
+        { "omschrijving": "Materialen verlaagd plafond keuken", "regelsoort": "normaal", "bedrag": 475.00, "csv_regels": [24, 25] },
+        { "omschrijving": "Timmer- en montagekosten", "regelsoort": "normaal", "bedrag": 480.00, "csv_regels": [26] }
+      ]
+    },
+    {
+      "pad": "Algemeen - Constructie en timmerwerk - Sauna",
+      "regels": [
+        { "omschrijving": "Cellenbetonmaterialen sauna", "regelsoort": "normaal", "bedrag": 120.00, "csv_regels": [27] },
+        { "omschrijving": "Lijm- en metselwerkzaamheden", "regelsoort": "normaal", "bedrag": 240.00, "csv_regels": [28] }
+      ]
+    },
+    {
+      "pad": "Algemeen - Constructie en timmerwerk - Gashaard",
+      "regels": [
+        { "omschrijving": "Constructie- en afbouwmaterialen gashaard", "regelsoort": "normaal", "bedrag": 359.00, "csv_regels": [29, 30, 31, 32] },
+        { "omschrijving": "Timmer- en montagewerkzaamheden", "regelsoort": "normaal", "bedrag": 480.00, "csv_regels": [33] }
+      ]
+    },
+    {
+      "pad": "Algemeen - Afbouw",
+      "regels": [
+        { "omschrijving": "Stucwerk wanden en plafond (ca. 54 m² wand, 12 m² plafond)", "regelsoort": "verrekenpost", "begroot_aantal": 66, "eenheid": "m²", "eenheidsprijs": 32.00, "bedrag": 2112.00, "csv_regels": [34] }
+      ]
+    },
+    {
+      "pad": "Overig",
+      "regels": [
+        { "omschrijving": "Algemene projectkosten, projectbegeleiding, (werk)voorbereiding en uitvoering", "regelsoort": "opslag", "bedrag": 4626.59, "csv_regels": [] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Meer- of minderwerk melden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#FDEEE5}
+</style>
+</helmet>
+<div style="width: 390px; height: 1180px; box-sizing: border-box; background: #F4F3EF; font-family: Inter, system-ui, sans-serif; color: #1B1F24; display: flex; flex-direction: column">
+  <header style="background: #1B1F24; color: #FFFFFF; padding: 20px 20px 20px; display: flex; flex-direction: column; gap: 10px">
+    <a href="Main.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; min-height: 32px; display: flex; align-items: center">← Werkbon Korreweg 60</a>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 700">Meer- of minderwerk melden</h1>
+  </header>
+
+  <main style="padding: 16px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #E7E5E0; padding: 4px; border-radius: 12px">
+      <sc-for list="{{kinds}}" as="k" hint-placeholder-count="2">
+        <button type="button" aria-pressed="{{k.pressed}}" onClick="{{k.pick}}" style="min-height: 44px; border: 0; border-radius: 9px; background: {{k.bg}}; color: {{k.fg}}; font: 700 15px Inter, sans-serif; cursor: pointer">{{k.label}}</button>
+      </sc-for>
+    </div>
+
+    <section style="background: #FFFFFF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="tb" style="font-size: 14px; font-weight: 600">Titelblok</label>
+        <select id="tb" style="min-height: 48px; border: 1px solid #CFCCC5; border-radius: 10px; padding: 0 12px; font: 500 15px Inter, sans-serif; background: #FFFFFF; color: #1B1F24">
+          <option>Kozijnen</option>
+          <option>Sloopwerk</option>
+          <option>Fundering &amp; ruwbouw uitbouw</option>
+          <option>Dak uitbouw</option>
+          <option>Installaties E &amp; W</option>
+          <option>Afbouw</option>
+          <option>Nieuw, buiten de offerte</option>
+        </select>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="oms" style="font-size: 14px; font-weight: 600">Wat is er anders dan geoffreerd?</label>
+        <textarea id="oms" rows="3" placeholder="Bijv. extra kozijn in zijgevel keuken, ca. 90 × 120" style="box-sizing: border-box; width: 100%; border: 1px solid #CFCCC5; border-radius: 10px; padding: 12px; font: 400 15px Inter, sans-serif; resize: none"></textarea>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="hv" style="font-size: 14px; font-weight: 600">Hoeveelheid</label>
+          <input id="hv" inputmode="decimal" placeholder="1" style="box-sizing: border-box; min-height: 48px; border: 1px solid #CFCCC5; border-radius: 10px; padding: 0 12px; font: 500 15px Inter, sans-serif">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="eh" style="font-size: 14px; font-weight: 600">Eenheid</label>
+          <select id="eh" style="min-height: 48px; border: 1px solid #CFCCC5; border-radius: 10px; padding: 0 12px; font: 500 15px Inter, sans-serif; background: #FFFFFF; color: #1B1F24">
+            <option>st</option><option>m²</option><option>m¹</option><option>post</option>
+          </select>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 14px; font-weight: 600">Wie gaf opdracht?</span>
+        <div style="display: flex; gap: 8px">
+          <sc-for list="{{whos}}" as="w" hint-placeholder-count="3">
+            <button type="button" aria-pressed="{{w.pressed}}" onClick="{{w.pick}}" style="flex: 1; min-height: 44px; border-radius: 22px; border: 1px solid #1B1F24; background: {{w.bg}}; color: {{w.fg}}; font: 600 14px Inter, sans-serif; cursor: pointer">{{w.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <button type="button" aria-pressed="{{infPressed}}" onClick="{{toggleInf}}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; border: 1px solid #CFCCC5; border-radius: 10px; background: #FFFFFF; padding: 0 12px; font: 500 14px Inter, sans-serif; color: #1B1F24; text-align: left; cursor: pointer">
+        <span style="width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #1B1F24; background: {{infBg}}; display: flex; align-items: center; justify-content: center; flex: none">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+        </span>
+        Klant weet dat dit meerwerk is
+      </button>
+      <div style="display: flex; gap: 8px">
+        <button type="button" aria-label="Foto toevoegen" style="width: 72px; height: 72px; border: 1.5px dashed #9A968E; background: #FFFFFF; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5B6168" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+        </button>
+        <span style="align-self: center; font-size: 13px; color: #5B6168">Foto van de situatie</span>
+      </div>
+    </section>
+
+    <div style="background: #FDEEE5; border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.45; color: #5A2309">Na melden: status <strong>Wacht op prijs</strong>. Kantoor maakt de meerwerkofferte in Teamleader. Pas uitvoeren na akkoord van de klant.</div>
+
+    <button type="button" style="min-height: 56px; border: 0; border-radius: 14px; background: #C2410C; color: #FFFFFF; font: 700 16px Inter, sans-serif; cursor: pointer">Melding versturen</button>
+
+    <section style="background: #FFFFFF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0 0 8px; font-size: 16px; font-weight: 700">Eerdere meldingen</h2>
+      <sc-for list="{{history}}" as="h" hint-placeholder-count="3">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #ECEAE5">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 14px; font-weight: 600">{{h.title}}</span>
+            <span style="font-size: 12px; color: #5B6168">{{h.meta}}</span>
+          </div>
+          <span style="flex: none; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: {{h.bg}}; color: {{h.fg}}">{{h.status}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { kind: 'meer', who: 'klant', inf: true };
+  }
+  renderVals() {
+    var s = this.state;
+    var self = this;
+    var kinds = [['meer', 'Meerwerk'], ['minder', 'Minderwerk']].map(function (x) {
+      var on = s.kind === x[0];
+      return { label: x[1], pressed: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#1B1F24' : '#4A4F55', pick: function () { self.setState({ kind: x[0] }); } };
+    });
+    var whos = [['klant', 'Klant'], ['niels', 'Niels'], ['uitv', 'Uitvoerder']].map(function (x) {
+      var on = s.who === x[0];
+      return { label: x[1], pressed: on ? 'true' : 'false', bg: on ? '#1B1F24' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1B1F24', pick: function () { self.setState({ who: x[0] }); } };
+    });
+    var history = [
+      { title: 'Stalen ligger zwaarder uitgevoerd', meta: 'Meerwerk · Fundering & ruwbouw', status: 'Wacht op prijs', bg: '#FDEEE5', fg: '#9A3412' },
+      { title: '4 extra wandcontactdozen keuken', meta: 'Meerwerk · Installaties E & W', status: 'Offerte verstuurd', bg: '#E6EEFB', fg: '#1E3A8A' },
+      { title: 'Tegelwerk toilet vervalt', meta: 'Minderwerk · Afbouw', status: 'Akkoord klant', bg: '#ECEAE5', fg: '#1B1F24' }
+    ];
+    return {
+      kinds: kinds, whos: whos, history: history,
+      infPressed: s.inf ? 'true' : 'false',
+      infBg: s.inf ? '#1B1F24' : '#FFFFFF',
+      toggleInf: function () { self.setState({ inf: !self.state.inf }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

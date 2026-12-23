@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Projectbewaking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B1F24}a:hover{color:#C2410C}
+</style>
+</helmet>
+<div style="min-height: 1300px; box-sizing: border-box; background: #F4F3EF; font-family: Inter, system-ui, sans-serif; color: #1B1F24">
+  <header style="background: #1B1F24; color: #FFFFFF">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 32px; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <span style="font-size: 16px; font-weight: 700">Verbouwgroep Noord <span style="font-weight: 500; color: #C9CDD2">· Kantoor</span></span>
+      <nav aria-label="Hoofdmenu" style="display: flex; flex-wrap: wrap; gap: 4px">
+        <a href="Kantoor.dc.html" style="color: #E3E5E8; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 14px; border-radius: 8px">Inbox</a>
+        <a href="Dashboard.dc.html" aria-current="page" style="color: #FFFFFF; background: #343A41; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 14px; border-radius: 8px">Projectbewaking</a>
+        <a href="Main.dc.html" style="color: #E3E5E8; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 14px; border-radius: 8px">Werkbon-app</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">Korreweg 60</h1>
+        <span style="font-size: 14px; color: #5B6168">Totaalrenovatie met uitbouw · bijgewerkt uit werkbon van ma 21 dec</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: #ECEAE5; color: #4A4F55">Voorbeeldcijfers</span>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600">Project
+          <select style="min-height: 40px; border: 1px solid #CFCCC5; border-radius: 8px; padding: 0 10px; font: 500 14px Inter, sans-serif; background: #FFFFFF; color: #1B1F24">
+            <option>Korreweg 60</option>
+            <option>Virgil</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px">
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; font-weight: 600; color: #5B6168">Opdrachtsom</span>
+        <span style="font-size: 28px; font-weight: 700">€ 148.500</span>
+        <span style="font-size: 13px; color: #5B6168">€ 146.200 offerte + € 2.300 meer/minderwerk</span>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; font-weight: 600; color: #5B6168">Gefactureerd</span>
+        <span style="font-size: 28px; font-weight: 700">€ 29.240</span>
+        <span style="font-size: 13px; color: #5B6168">20% · termijn 1 van 5</span>
+      </div>
+      <div style="background: #C2410C; color: #FFFFFF; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; font-weight: 600">Klaar om te factureren</span>
+        <span style="font-size: 28px; font-weight: 700">€ 29.240</span>
+        <span style="font-size: 13px">Termijn 2 · mijlpaal ruwbouw gereed</span>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; font-weight: 600; color: #5B6168">Arbeid, prognose</span>
+        <span style="font-size: 28px; font-weight: 700">+5,8 dagen</span>
+        <span style="font-size: 13px; color: #5B6168">55,8 dagen tegen 50 begroot</span>
+      </div>
+    </div>
+
+    <section style="background: #FFFFFF; border-radius: 14px; padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 700">Begroting tegen werkelijk, per titelblok</h2>
+        <span style="font-size: 13px; color: #5B6168">Prognose = besteed ÷ voortgang · dagen × dagtarief = arbeidskosten</span>
+      </div>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px">
+          <thead>
+            <tr style="text-align: left; color: #5B6168; font-size: 12px; letter-spacing: 0.04em">
+              <th scope="col" style="padding: 10px 8px; font-weight: 600; border-bottom: 1px solid #ECEAE5">TITELBLOK</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 600; border-bottom: 1px solid #ECEAE5; width: 170px">VOORTGANG</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 600; border-bottom: 1px solid #ECEAE5; text-align: right">DAGEN BEGROOT</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 600; border-bottom: 1px solid #ECEAE5; text-align: right">BESTEED</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 600; border-bottom: 1px solid #ECEAE5; text-align: right">PROGNOSE</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 600; border-bottom: 1px solid #ECEAE5; text-align: right">MATERIAAL BEGROOT</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 600; border-bottom: 1px solid #ECEAE5; text-align: right">BESTEED</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 600; border-bottom: 1px solid #ECEAE5">SIGNAAL</th>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+              <tr>
+                <th scope="row" style="padding: 14px 8px; text-align: left; font-weight: 600; border-bottom: 1px solid #ECEAE5">{{r.name}}</th>
+                <td style="padding: 14px 8px; border-bottom: 1px solid #ECEAE5">
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <div style="flex: 1; height: 8px; background: #E7E5E0; border-radius: 4px; overflow: hidden"><div style="height: 8px; width: {{r.barW}}; background: #1B1F24"></div></div>
+                    <span style="font-weight: 600; min-width: 40px; text-align: right">{{r.pct}}</span>
+                  </div>
+                </td>
+                <td style="padding: 14px 8px; text-align: right; border-bottom: 1px solid #ECEAE5">{{r.dB}}</td>
+                <td style="padding: 14px 8px; text-align: right; border-bottom: 1px solid #ECEAE5">{{r.dW}}</td>
+                <td style="padding: 14px 8px; text-align: right; font-weight: 700; border-bottom: 1px solid #ECEAE5; color: {{r.pFg}}">{{r.dP}}</td>
+                <td style="padding: 14px 8px; text-align: right; border-bottom: 1px solid #ECEAE5">{{r.mB}}</td>
+                <td style="padding: 14px 8px; text-align: right; border-bottom: 1px solid #ECEAE5">{{r.mW}}</td>
+                <td style="padding: 14px 8px; border-bottom: 1px solid #ECEAE5"><span style="font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; white-space: nowrap; background: {{r.sBg}}; color: {{r.sFg}}">{{r.signal}}</span></td>
+              </tr>
+            </sc-for>
+            <tr>
+              <th scope="row" style="padding: 14px 8px; text-align: left; font-weight: 700">Totaal</th>
+              <td style="padding: 14px 8px"></td>
+              <td style="padding: 14px 8px; text-align: right; font-weight: 700">50</td>
+              <td style="padding: 14px 8px; text-align: right; font-weight: 700">27,0</td>
+              <td style="padding: 14px 8px; text-align: right; font-weight: 700; color: #9A3412">55,8</td>
+              <td style="padding: 14px 8px; text-align: right; font-weight: 700">€ 37.800</td>
+              <td style="padding: 14px 8px; text-align: right; font-weight: 700">€ 13.150</td>
+              <td style="padding: 14px 8px"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px">
+      <section style="background: #FFFFFF; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0 0 8px; font-size: 16px; font-weight: 700">Meer- en minderwerk</h2>
+        <sc-for list="{{meer}}" as="m" hint-placeholder-count="4">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #ECEAE5">
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-size: 14px; font-weight: 600">{{m.title}}</span>
+              <span style="font-size: 12px; color: #5B6168">{{m.status}}</span>
+            </div>
+            <span style="font-size: 14px; font-weight: 700; white-space: nowrap">{{m.amount}}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="background: #FFFFFF; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0 0 8px; font-size: 16px; font-weight: 700">Termijnen</h2>
+        <sc-for list="{{terms}}" as="t" hint-placeholder-count="5">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #ECEAE5">
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 14px; font-weight: 600">{{t.name}}</span>
+              <span style="font-size: 12px; color: #5B6168">{{t.trigger}}</span>
+            </div>
+            <span style="font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; white-space: nowrap; background: {{t.bg}}; color: {{t.fg}}">{{t.state}}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="background: #FFFFFF; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Dagen op dit project, deze week</h2>
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 90px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: 14px">
+            <span style="font-weight: 600">{{p.name}}</span>
+            <div style="height: 10px; background: #E7E5E0; border-radius: 5px; overflow: hidden"><div style="height: 10px; width: {{p.barW}}; background: #1B1F24"></div></div>
+            <span style="text-align: right; font-weight: 600">{{p.days}}</span>
+          </div>
+        </sc-for>
+        <span style="font-size: 12px; color: #5B6168">Uit de werkbonnen, hele en halve dagen. Stage telt niet mee in arbeidskosten.</span>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var sig = {
+      ok: { bg: '#ECEAE5', fg: '#1B1F24' },
+      let: { bg: '#FDEEE5', fg: '#9A3412' },
+      niet: { bg: '#FFFFFF', fg: '#5B6168' }
+    };
+    var rows = [
+      ['Sloopwerk', 100, '6', '5,5', '5,5', '€ 1.800', '€ 1.650', 'Op koers', 'ok'],
+      ['Fundering & ruwbouw uitbouw', 75, '18', '16,0', '21,3', '€ 9.400', '€ 7.300', 'Let op · +3,3 dagen', 'let'],
+      ['Dak uitbouw', 25, '10', '2,5', '10,0', '€ 6.200', '€ 1.900', 'Op koers', 'ok'],
+      ['Kozijnen', 0, '4', '0', '4,0', '€ 12.600', '€ 0', 'Nog niet gestart', 'niet'],
+      ['Installaties E & W', 20, '12', '3,0', '15,0', '€ 7.800', '€ 2.300', 'Let op · +3,0 dagen', 'let']
+    ].map(function (r) {
+      var s = sig[r[8]];
+      return { name: r[0], pct: r[1] + '%', barW: r[1] + '%', dB: r[2], dW: r[3], dP: r[4], mB: r[5], mW: r[6], signal: r[7], sBg: s.bg, sFg: s.fg, pFg: r[8] === 'let' ? '#9A3412' : '#1B1F24' };
+    });
+    var meer = [
+      { title: 'Extra kozijn zijgevel keuken', status: 'Akkoord klant · in begroting', amount: '€ 2.950' },
+      { title: 'Tegelwerk toilet vervalt', status: 'Akkoord klant · minderwerk', amount: '− € 650' },
+      { title: '4 extra wandcontactdozen keuken', status: 'Offerte verstuurd', amount: '€ 480' },
+      { title: 'Stalen ligger zwaarder uitgevoerd', status: 'Wacht op prijs van Niels', amount: 'volgt' }
+    ];
+    var terms = [
+      ['Termijn 1', 'Bij opdracht', 'Betaald', '#ECEAE5', '#1B1F24'],
+      ['Termijn 2', 'Fundering & ruwbouw gereed', 'Factureren', '#C2410C', '#FFFFFF'],
+      ['Termijn 3', 'Dak uitbouw gereed', 'Open', '#FFFFFF', '#5B6168'],
+      ['Termijn 4', 'Kozijnen geplaatst', 'Open', '#FFFFFF', '#5B6168'],
+      ['Termijn 5', 'Oplevering', 'Open', '#FFFFFF', '#5B6168']
+    ].map(function (t) { return { name: t[0], trigger: t[1], state: t[2], bg: t[3], fg: t[4] }; });
+    var people = [['Revano', 4], ['Jelmer', 3.5], ['Niels', 1.5], ['Anton', 1.5]].map(function (p) {
+      return { name: p[0], days: String(p[1]).replace('.', ','), barW: (p[1] / 5 * 100) + '%' };
+    });
+    return { rows: rows, meer: meer, terms: terms, people: people };
+  }
+}
+</script>
+</body>
+</html>
