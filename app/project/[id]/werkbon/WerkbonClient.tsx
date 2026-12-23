@@ -228,12 +228,16 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
   return (
     <div className="min-h-screen pb-6">
       <header className="flex flex-col gap-1.5 bg-donker px-5 pb-5 pt-6 text-white">
+        <button type="button" onClick={() => router.push("/projecten")} className="flex items-center gap-1 self-start text-sm font-semibold text-white/70">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          Terug naar projecten
+        </button>
         <span className="text-xs font-semibold tracking-wider text-white/70">
           WERKBON · {datumLabel(data.datum)}
         </span>
-        <button type="button" onClick={() => router.push("/projecten")} className="flex items-center gap-2 text-xl font-bold">
-          {data.project.naam}
-        </button>
+        <span className="text-xl font-bold">{data.project.naam}</span>
         {data.project.adres && <span className="text-sm text-white/70">{data.project.adres}</span>}
       </header>
 
