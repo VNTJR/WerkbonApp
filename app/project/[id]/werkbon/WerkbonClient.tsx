@@ -140,11 +140,9 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
     setUren((prev) => ({ ...prev, [medewerkerId]: { ...prev[medewerkerId], [regelId]: waarde } }));
   }
 
-  async function fotoToevoegen(bestand: File) {
-    setUploading(true);
-    setFout(null);
+  async function eenFotoToevoegen(bestand: File): Promise<string | null> {
     try {
-      const pad = `${data.project.id}/${data.datum}/${Date.now()}-${bestand.name}`;
+      const pad = `${data.project.id}/${data.datum}/${Date.now()}-${Math.random().toString(36).slice(2)}-${bestand.name}`;
       const { error: uploadErr } = await supabase.storage.from("werkbon-fotos").upload(pad, bestand);
       if (uploadErr) throw uploadErr;
 
@@ -165,11 +163,25 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
       if (fotoErr || !foto) throw fotoErr ?? new Error("Foto registreren mislukt");
 
       setFotos((prev) => [...prev, foto]);
+      return null;
     } catch (err) {
-      setFout(err instanceof Error ? err.message : "Foto toevoegen mislukt");
-    } finally {
-      setUploading(false);
+      return `${bestand.name}: ${err instanceof Error ? err.message : "onbekende fout"}`;
     }
+  }
+
+  async function fotosToevoegen(bestanden: FileList) {
+    setUploading(true);
+    setFout(null);
+    // Na elkaar i.p.v. gelijktijdig -- bulk-selectie vanaf de telefoon kan
+    // tientallen foto's zijn, allemaal tegelijk uploaden is zwaar voor een
+    // mobiele verbinding.
+    const fouten: string[] = [];
+    for (const bestand of Array.from(bestanden)) {
+      const fout = await eenFotoToevoegen(bestand);
+      if (fout) fouten.push(fout);
+    }
+    if (fouten.length > 0) setFout(`${fouten.length} foto('s) mislukt: ${fouten.join("; ")}`);
+    setUploading(false);
   }
 
   async function versturenKlik() {
@@ -407,12 +419,11 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
+                multiple
                 className="hidden"
                 disabled={uploading}
                 onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) fotoToevoegen(file);
+                  if (e.target.files && e.target.files.length > 0) fotosToevoegen(e.target.files);
                   e.target.value = "";
                 }}
               />
