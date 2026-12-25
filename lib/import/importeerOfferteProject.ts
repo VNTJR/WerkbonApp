@@ -6,11 +6,15 @@ import type { ImportInput, ImportRapport } from "./types";
 
 const MARGE = 0.01; // floating-point-tolerantie bij bedragvergelijkingen
 
-// Calculatie-regeltypes die als "arbeid" tellen (zie bouwopdracht §2). Een
-// offerteregel is alleen "arbeid" als ZIJN begroting uitsluitend uit deze
-// typen bestaat -- combineert hij arbeid met materiaal/materieel, dan telt
-// hij niet mee (voortgang/uren worden dan niet in het veld getoond).
-const ARBEID_TYPES = new Set(["medewerker", "eigen uren", "uitzendkracht", "inhuur"]);
+// Calculatie-regeltypes die als "arbeid" tellen (zie bouwopdracht §2, plus
+// "Onderaannemer" -- bevestigd door Niels, ook uitvoerend werk, geen
+// voorraad-materiaal). Een offerteregel is alleen "arbeid" als ZIJN begroting
+// uitsluitend uit deze typen bestaat -- combineert hij arbeid met materiaal/
+// materieel, dan telt hij niet mee (voortgang/uren worden dan niet getoond).
+// Let op: "totaalposten" die arbeid+materiaal in één prijs bundelen (bv.
+// vloerverwarming, meterkasten) hebben nog geen passend Type -- zie open
+// vraag 4 in docs/PLAN-teamleader-n8n.md.
+const ARBEID_TYPES = new Set(["medewerker", "eigen uren", "uitzendkracht", "inhuur", "onderaannemer"]);
 
 function isArbeidsregel(begroting: ImportInput["groepen"][number]["regels"][number]["begroting"]): boolean {
   return begroting.length > 0 && begroting.every((b) => b.type != null && ARBEID_TYPES.has(b.type.toLowerCase()));
