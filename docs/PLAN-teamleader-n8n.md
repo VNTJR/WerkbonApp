@@ -29,26 +29,22 @@ Drie dingen moeten vaststaan vóór je gaat bouwen:
    n8n-instantie** (de `n8n-n8xp-n8n-1`-container op de VPS, nu gebruikt voor
    de Calculatie VBG → Teamleader-offerteflow)? Zo ja: hergebruik die
    credential, geen nieuwe Teamleader-app nodig.
-4. **Welk calculatie-Type bepaalt "arbeid" (toon voortgang in het veld)?**
-   Ontdekt tijdens het testen van stap 3 (Prins Bernhardlaan). De
-   oorspronkelijke bouwopdracht noemde Types ("Eigen uren", "Uitzendkracht")
-   die niet overeenkomen met wat Calculatie VBG echt heeft
-   (`src/lib/types.ts`, `LineType`/`LINE_TYPE_LABELS`) -- de echte lijst is:
-   Materiaal, Arbeid (oud, legacy), **Medewerker**, **Inhuur**,
-   **Ondernemersloon**, Materieel, **Onderaannemer**, Stelpost, Overig. De vet
-   gedrukte vier (+ het legacy "Arbeid (oud)") tellen nu als arbeid in
-   `importeerOfferteProject.ts`. Onderaannemer bestond al maar werd bij dit
-   testproject niet gebruikt (vandaar dat vloerverwarming/stucwerk
-   abusievelijk op "Materiaal" stonden). Daarnaast bestaan er **totaalposten**
-   die arbeid én materiaal in één prijs bundelen (vloerverwarming, meterkasten,
-   aanvoer/retourleiding) — daar is nog geen passend Type voor. Niels: "daar
-   moet nog een post voor worden bedacht." Te beslissen vóór de n8n-mapping
-   wordt gebouwd (stap 2d hieronder):
-   - Nieuw calculatie-Type toevoegen in Calculatie VBG voor deze totaalposten
-     (naam nog te kiezen, bv. "Totaalpost")?
-   - Blijft de huidige `arbeid`-kolom op `offerte_regels` een simpele boolean,
-     of wordt dit een expliciete koppeling naar de calculatie-Types die een
-     offerteregel bevat (robuuster, maar iets meer werk)?
+4. ~~Welk calculatie-Type bepaalt "arbeid"?~~ **Opgelost (26-12-2026).**
+   Ontdekt tijdens het testen van stap 3 (Prins Bernhardlaan): de
+   oorspronkelijke bouwopdracht noemde Types die niet bestonden in Calculatie
+   VBG. Niels heeft de typelijst in Calculatie VBG aangepast
+   (`src/lib/types.ts`, commit `d7f527c`):
+   - **Nieuw**: `settlement` (Verrekenpost) en `bundle` (Verzamelpost --
+     arbeid+materiaal in één prijs, bv. vloerverwarming, meterkasten,
+     aanvoer/retourleiding).
+   - **Vervallen als keuze voor nieuwe regels** (blijven bestaan voor oude
+     data): `labor_hired` (Inhuur -- nog 2 regels in project Snip 99) en
+     `labor_owner` (Ondernemersloon -- ongebruikt).
+   - Definitieve arbeid-set in werkbon (`importeerOfferteProject.ts`):
+     **Medewerker, Onderaannemer, Verrekenpost, Verzamelpost** (+ legacy
+     "Arbeid (oud)" uit voorzorg).
+   `arbeid` op `offerte_regels` blijft een simpele boolean (niet een expliciete
+   koppeling naar calculatie-Types) -- voldoende gebleken.
 
 ## 1. Nieuwe API-route in werkbon-app
 

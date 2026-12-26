@@ -6,17 +6,17 @@ import type { ImportInput, ImportRapport } from "./types";
 
 const MARGE = 0.01; // floating-point-tolerantie bij bedragvergelijkingen
 
-// Calculatie-regeltypes die als "arbeid" tellen -- overeenkomstig de echte
-// LineType/LINE_TYPE_LABELS in Calculatie VBG (src/lib/types.ts), niet de
-// afwijkende lijst uit de oorspronkelijke bouwopdracht ("Eigen uren"/
-// "Uitzendkracht" bestaan daar niet; "Ondernemersloon" is het echte type).
+// Calculatie-regeltypes die als "arbeid" tellen in werkbon (bevestigd door
+// Niels, zie docs/PLAN-teamleader-n8n.md punt 4): Medewerker, Onderaannemer,
+// Verrekenpost (nieuw type in Calculatie VBG) en Verzamelpost (nieuw type --
+// arbeid+materiaal in één prijs, bv. vloerverwarming, meterkasten). Inhuur en
+// Ondernemersloon zijn op verzoek uit de keuzelijst in Calculatie VBG gehaald
+// en tellen hier dus ook niet meer mee; "arbeid (oud)" (legacy "labor")
+// blijft uit voorzorg wel meetellen voor eventuele oude calculatieregels.
 // Een offerteregel is alleen "arbeid" als ZIJN begroting uitsluitend uit deze
 // typen bestaat -- combineert hij arbeid met materiaal/materieel, dan telt
 // hij niet mee (voortgang/uren worden dan niet getoond).
-// Let op: "totaalposten" die arbeid+materiaal in één prijs bundelen (bv.
-// vloerverwarming, meterkasten) hebben nog geen passend Type -- zie open
-// vraag 4 in docs/PLAN-teamleader-n8n.md.
-const ARBEID_TYPES = new Set(["medewerker", "inhuur", "ondernemersloon", "onderaannemer", "arbeid (oud)"]);
+const ARBEID_TYPES = new Set(["medewerker", "onderaannemer", "verrekenpost", "verzamelpost", "arbeid (oud)"]);
 
 function isArbeidsregel(begroting: ImportInput["groepen"][number]["regels"][number]["begroting"]): boolean {
   return begroting.length > 0 && begroting.every((b) => b.type != null && ARBEID_TYPES.has(b.type.toLowerCase()));
