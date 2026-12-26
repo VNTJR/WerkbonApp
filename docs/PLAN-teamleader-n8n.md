@@ -30,20 +30,22 @@ Drie dingen moeten vaststaan vóór je gaat bouwen:
    de Calculatie VBG → Teamleader-offerteflow)? Zo ja: hergebruik die
    credential, geen nieuwe Teamleader-app nodig.
 4. **Welk calculatie-Type bepaalt "arbeid" (toon voortgang in het veld)?**
-   Ontdekt tijdens het testen van stap 3 (Prins Bernhardlaan): de simpele regel
-   "Type is één van Medewerker/Eigen uren/Uitzendkracht/Inhuur" is niet
-   genoeg. Calculatie VBG heeft al een los type **Onderaannemer**
-   (`subcontractor` in `src/lib/types.ts`) dat ook "arbeid" moet tellen, maar
-   voor dit testproject niet gebruikt is (vandaar dat vloerverwarming/stucwerk
+   Ontdekt tijdens het testen van stap 3 (Prins Bernhardlaan). De
+   oorspronkelijke bouwopdracht noemde Types ("Eigen uren", "Uitzendkracht")
+   die niet overeenkomen met wat Calculatie VBG echt heeft
+   (`src/lib/types.ts`, `LineType`/`LINE_TYPE_LABELS`) -- de echte lijst is:
+   Materiaal, Arbeid (oud, legacy), **Medewerker**, **Inhuur**,
+   **Ondernemersloon**, Materieel, **Onderaannemer**, Stelpost, Overig. De vet
+   gedrukte vier (+ het legacy "Arbeid (oud)") tellen nu als arbeid in
+   `importeerOfferteProject.ts`. Onderaannemer bestond al maar werd bij dit
+   testproject niet gebruikt (vandaar dat vloerverwarming/stucwerk
    abusievelijk op "Materiaal" stonden). Daarnaast bestaan er **totaalposten**
    die arbeid én materiaal in één prijs bundelen (vloerverwarming, meterkasten,
    aanvoer/retourleiding) — daar is nog geen passend Type voor. Niels: "daar
    moet nog een post voor worden bedacht." Te beslissen vóór de n8n-mapping
    wordt gebouwd (stap 2d hieronder):
-   - Nieuw calculatie-Type toevoegen in Calculatie VBG voor deze totaalposten?
-   - Welke Types tellen dan precies als "toon voortgang" in werkbon:
-     Medewerker, Eigen uren, Uitzendkracht, Inhuur, Onderaannemer, + het nieuwe
-     totaalpost-type?
+   - Nieuw calculatie-Type toevoegen in Calculatie VBG voor deze totaalposten
+     (naam nog te kiezen, bv. "Totaalpost")?
    - Blijft de huidige `arbeid`-kolom op `offerte_regels` een simpele boolean,
      of wordt dit een expliciete koppeling naar de calculatie-Types die een
      offerteregel bevat (robuuster, maar iets meer werk)?
