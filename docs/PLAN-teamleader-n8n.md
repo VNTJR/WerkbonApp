@@ -17,14 +17,18 @@ Drie dingen moeten vaststaan vóór je gaat bouwen:
    in de Teamleader-ontwikkelaarsdocumentatie het exacte event-type en of de
    payload de nieuwe status/fase direct meestuurt, of dat je na ontvangst zelf
    `deals.info` moet aanroepen om de status te bevestigen.
-2. **Hoe vind je de bijbehorende Calculatie VBG-calculatie bij een Teamleader-
-   deal?** Calculatie VBG's `Project`-type heeft op dit moment geen
-   Teamleader-koppeling (geen `teamleaderDealId` oid.). Check eerst de
-   bestaande n8n-workflow die "Maak Teamleader offerte" verwerkt
-   (Calculatie VBG → n8n → Teamleader, zie `offerteWebhook.ts`): komt daar een
-   Teamleader-ID terug die ooit wordt teruggeschreven naar de calculatie? Zo
-   niet, moet dat erbij (kleine wijziging in Calculatie VBG — wel eerst
-   expliciet afstemmen, dat is een ANDERE app).
+2. ~~Hoe vind je de bijbehorende Calculatie VBG-calculatie bij een Teamleader-
+   deal?~~ **Calculatie VBG-kant opgelost (30-12-2026, commit `3bf3d22`).**
+   `Project` heeft nu `teamleaderDealId`/`teamleaderQuotationId`
+   (`src/lib/types.ts`), en `app/api/n8n/offerte/route.ts` relayt de JSON-body
+   die de bestaande "Maak Teamleader offerte"-n8n-flow teruggeeft naar de
+   calculatiepagina, die het daar opslaat op het project. **Contract**: die
+   n8n-flow moet in zijn HTTP-responsenode exact
+   `{ "teamleader_deal_id": "...", "teamleader_quotation_id": "..." }`
+   (snake_case) teruggeven — dat stuk moet nog in de bestaande n8n-flow
+   gebouwd worden (zie de Claude Desktop-prompt). Zonder die aanpassing blijft
+   `teamleaderDealId` leeg en kan de nieuwe "deal gewonnen"-workflow (§2) de
+   calculatie niet vinden.
 3. **Zit de bestaande Teamleader-koppeling (OAuth-tokens) al in dezelfde
    n8n-instantie** (de `n8n-n8xp-n8n-1`-container op de VPS, nu gebruikt voor
    de Calculatie VBG → Teamleader-offerteflow)? Zo ja: hergebruik die
@@ -46,7 +50,7 @@ Drie dingen moeten vaststaan vóór je gaat bouwen:
    `arbeid` op `offerte_regels` blijft een simpele boolean (niet een expliciete
    koppeling naar calculatie-Types) -- voldoende gebleken.
 
-## 1. Nieuwe API-route in werkbon-app
+## 1. Nieuwe API-route in werkbon-app — **Klaar (30-12-2026)**
 
 `app/api/import-offerte/route.ts` — POST, wrapt `importeerOfferteProject` met
 de service-role-client (`lib/supabase/admin.ts`). Beveiliging: een gedeeld
@@ -66,6 +70,12 @@ checken of er al een `projecten`-rij met dit `teamleader_deal_id` bestaat:
 (hergebruik de output van `scripts/importeer-testproject.ts`'s omzetting)
 hetzelfde resultaat oplevert als het huidige testscript, en een tweede
 aanroep met dezelfde `teamleader_deal_id` niet dupliceert.
+
+Gebouwd en lokaal getest: `app/api/import-offerte/route.ts`
+(secret-header-auth via `IMPORT_OFFERTE_SECRET`, idempotentie op
+`teamleader_deal_id`). **Nog niet gedaan**: `IMPORT_OFFERTE_SECRET` staat nog
+niet in Vercel-productie (alleen lokaal `.env`) — moet erbij voor de
+n8n-workflow er live tegenaan kan praten.
 
 ## 2. n8n-workflow
 
