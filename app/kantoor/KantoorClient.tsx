@@ -140,7 +140,13 @@ export function KantoorClient({ data }: { data: InboxData }) {
 
   return (
     <div className="min-h-screen">
-      <header className="bg-donker px-6 py-5 text-white">
+      <header className="flex flex-col gap-1.5 bg-donker px-6 py-5 text-white">
+        <button type="button" onClick={() => router.push("/projecten")} className="flex items-center gap-1 self-start text-sm font-semibold text-white/70">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          Terug naar projecten
+        </button>
         <h1 className="text-xl font-bold">Inbox</h1>
         <p className="text-sm text-white/60">Alles wat uit het veld binnenkomt.</p>
       </header>
