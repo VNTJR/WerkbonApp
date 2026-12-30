@@ -1,0 +1,152 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { datumLabel } from "@/lib/datum";
+import type { InboxData, InboxItem } from "./types";
+
+type WerkbonClient = SupabaseClient<any, any, any>;
+
+const MELDING_SOORT_TITEL: Record<string, string> = {
+  meerwerk: "Meerwerk",
+  minderwerk: "Minderwerk",
+  blokkade: "Blokkade",
+};
+
+export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData> {
+  const [
+    { data: projecten },
+    { data: medewerkers },
+    { data: groepen },
+    { data: werkbonnen },
+    { data: meldingen },
+    { data: inkoopRaw },
+    { data: fotos },
+  ] = await Promise.all([
+    supabase.from("projecten").select("id, naam").order("naam"),
+    supabase.from("medewerkers_view").select("id, naam"),
+    supabase.from("offerte_groepen").select("id, pad, ruimte, fase, deelproject"),
+    supabase
+      .from("werkbonnen")
+      .select("id, project_id, datum, opmerking, status, created_at, ingediend_door, werkbon_aanwezigheid(medewerker_id, dagdeel)")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("meldingen_view")
+      .select(
+        "id, project_id, soort, offerte_groep_id, omschrijving, hoeveelheid, eenheid, opdracht_door, klant_geinformeerd, directe_uitvoering, afrekening, oorzaak, status, gemeld_door, gemeld_op"
+      )
+      .order("gemeld_op", { ascending: false }),
+    supabase
+      .from("inkoop")
+      .select(
+        "id, project_id, documentsoort, nummer, bedrag_excl, koppelsoort, offerte_groep_id, melding_id, status, geregistreerd_door, created_at, leveranciers(naam)"
+      )
+      .order("created_at", { ascending: false }),
+    supabase.from("fotos").select("id, opslagpad, werkbon_id, melding_id, inkoop_id"),
+  ]);
+
+  const naamPerMedewerker = new Map((medewerkers ?? []).map((m) => [m.id, m.naam]));
+  const naamPerProject = new Map((projecten ?? []).map((p) => [p.id, p.naam]));
+  const labelPerGroep = new Map((groepen ?? []).map((g) => [g.id, g.deelproject ?? g.fase ?? g.ruimte]));
+
+  const fotosPerWerkbon = new Map<string, { id: string; opslagpad: string }[]>();
+  const fotosPerMelding = new Map<string, { id: string; opslagpad: string }[]>();
+  const fotosPerInkoop = new Map<string, { id: string; opslagpad: string }[]>();
+  for (const f of fotos ?? []) {
+    if (f.werkbon_id) {
+      if (!fotosPerWerkbon.has(f.werkbon_id)) fotosPerWerkbon.set(f.werkbon_id, []);
+      fotosPerWerkbon.get(f.werkbon_id)!.push({ id: f.id, opslagpad: f.opslagpad });
+    }
+    if (f.melding_id) {
+      if (!fotosPerMelding.has(f.melding_id)) fotosPerMelding.set(f.melding_id, []);
+      fotosPerMelding.get(f.melding_id)!.push({ id: f.id, opslagpad: f.opslagpad });
+    }
+    if (f.inkoop_id) {
+      if (!fotosPerInkoop.has(f.inkoop_id)) fotosPerInkoop.set(f.inkoop_id, []);
+      fotosPerInkoop.get(f.inkoop_id)!.push({ id: f.id, opslagpad: f.opslagpad });
+    }
+  }
+
+  const items: InboxItem[] = [];
+
+  for (const w of werkbonnen ?? []) {
+    const aanwezigen = (w.werkbon_aanwezigheid ?? [])
+      .map((a: { medewerker_id: string; dagdeel: string }) => `${naamPerMedewerker.get(a.medewerker_id) ?? "?"}${a.dagdeel === "half" ? " (½)" : ""}`)
+      .join(", ");
+    items.push({
+      id: w.id,
+      soort: "werkbon",
+      titel: `Werkbon ${datumLabel(w.datum)}`,
+      projectId: w.project_id,
+      projectNaam: naamPerProject.get(w.project_id) ?? "?",
+      door: naamPerMedewerker.get(w.ingediend_door) ?? "?",
+      wanneer: w.created_at,
+      status: w.status,
+      velden: [
+        { label: "Aanwezig", waarde: aanwezigen || "—" },
+        { label: "Opmerking", waarde: w.opmerking || "—" },
+      ],
+      fotos: fotosPerWerkbon.get(w.id) ?? [],
+      entiteit: "werkbon",
+    });
+  }
+
+  for (const m of meldingen ?? []) {
+    const velden = [];
+    if (m.soort === "blokkade") {
+      velden.push({ label: "Oorzaak", waarde: m.oorzaak ?? "—" });
+      velden.push({ label: "Gevolg", waarde: m.omschrijving ?? "—" });
+    } else {
+      velden.push({ label: "Groep", waarde: m.offerte_groep_id ? labelPerGroep.get(m.offerte_groep_id) ?? "—" : "Buiten offerte" });
+      velden.push({ label: "Hoeveelheid", waarde: m.hoeveelheid != null ? `${m.hoeveelheid} ${m.eenheid ?? ""}`.trim() : "—" });
+      velden.push({ label: "Opdracht door", waarde: m.opdracht_door ?? "—" });
+      velden.push({ label: "Klant geïnformeerd", waarde: m.klant_geinformeerd ? "Ja" : "Nee" });
+      if (m.directe_uitvoering) velden.push({ label: "Direct uitgevoerd", waarde: m.afrekening === "regie" ? "Ja, regie" : "Ja, vaste prijs" });
+    }
+    items.push({
+      id: m.id,
+      soort: m.soort,
+      titel: `${MELDING_SOORT_TITEL[m.soort]}: ${m.omschrijving || "(geen omschrijving)"}`.slice(0, 120),
+      projectId: m.project_id,
+      projectNaam: naamPerProject.get(m.project_id) ?? "?",
+      door: naamPerMedewerker.get(m.gemeld_door) ?? "?",
+      wanneer: m.gemeld_op,
+      status: m.status,
+      velden,
+      fotos: fotosPerMelding.get(m.id) ?? [],
+      entiteit: "melding",
+    });
+  }
+
+  for (const i of inkoopRaw ?? []) {
+    const leverancierNaam = (i.leveranciers as unknown as { naam: string } | null)?.naam ?? "Onbekende leverancier";
+    const gekoppeldAan = i.koppelsoort === "groep"
+      ? (i.offerte_groep_id ? labelPerGroep.get(i.offerte_groep_id) ?? "—" : "—")
+      : i.koppelsoort === "melding"
+        ? "Melding"
+        : i.koppelsoort === "buiten_offerte"
+          ? "Buiten offerte"
+          : "Offerteregels";
+    items.push({
+      id: i.id,
+      soort: "inkoop",
+      titel: `${leverancierNaam}${i.nummer ? ` · ${i.nummer}` : ""}`,
+      projectId: i.project_id,
+      projectNaam: naamPerProject.get(i.project_id) ?? "?",
+      door: naamPerMedewerker.get(i.geregistreerd_door) ?? "?",
+      wanneer: i.created_at,
+      status: i.status,
+      velden: [
+        { label: "Documentsoort", waarde: i.documentsoort },
+        { label: "Bedrag", waarde: i.bedrag_excl != null ? `€ ${Number(i.bedrag_excl).toFixed(2)} excl. btw` : "—" },
+        { label: "Gekoppeld aan", waarde: gekoppeldAan },
+      ],
+      fotos: fotosPerInkoop.get(i.id) ?? [],
+      entiteit: "inkoop",
+    });
+  }
+
+  items.sort((a, b) => new Date(b.wanneer).getTime() - new Date(a.wanneer).getTime());
+
+  return {
+    projecten: (projecten ?? []).map((p) => ({ id: p.id, naam: p.naam })),
+    items,
+  };
+}
