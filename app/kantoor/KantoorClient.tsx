@@ -236,7 +236,7 @@ export function KantoorClient({ data }: { data: InboxData }) {
                   {geselecteerd.velden.map((v) => (
                     <div key={v.label} className="contents">
                       <dt className="text-donker/60">{v.label}</dt>
-                      <dd className="font-semibold">{v.waarde}</dd>
+                      <dd className="whitespace-pre-line font-semibold">{v.waarde}</dd>
                     </div>
                   ))}
                 </dl>

@@ -3,23 +3,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 type WerkbonClient = SupabaseClient<any, any, any>;
 import { parsePad } from "./parsePad";
 import type { ImportInput, ImportRapport } from "./types";
+import { isArbeidType } from "../werkbon/arbeidTypes";
 
 const MARGE = 0.01; // floating-point-tolerantie bij bedragvergelijkingen
 
-// Calculatie-regeltypes die als "arbeid" tellen in werkbon (bevestigd door
-// Niels, zie docs/PLAN-teamleader-n8n.md punt 4): Medewerker, Onderaannemer,
-// Verrekenpost (nieuw type in Calculatie VBG) en Verzamelpost (nieuw type --
-// arbeid+materiaal in één prijs, bv. vloerverwarming, meterkasten). Inhuur en
-// Ondernemersloon zijn op verzoek uit de keuzelijst in Calculatie VBG gehaald
-// en tellen hier dus ook niet meer mee; "arbeid (oud)" (legacy "labor")
-// blijft uit voorzorg wel meetellen voor eventuele oude calculatieregels.
-// Een offerteregel is alleen "arbeid" als ZIJN begroting uitsluitend uit deze
-// typen bestaat -- combineert hij arbeid met materiaal/materieel, dan telt
-// hij niet mee (voortgang/uren worden dan niet getoond).
-const ARBEID_TYPES = new Set(["medewerker", "onderaannemer", "verrekenpost", "verzamelpost", "arbeid (oud)"]);
-
+// Een offerteregel is alleen "arbeid" als ZIJN begroting uitsluitend uit
+// arbeids-calculatieregels bestaat (zie lib/werkbon/arbeidTypes.ts) --
+// combineert hij arbeid met materiaal/materieel, dan telt hij niet mee
+// (voortgang/uren worden dan niet getoond).
 function isArbeidsregel(begroting: ImportInput["groepen"][number]["regels"][number]["begroting"]): boolean {
-  return begroting.length > 0 && begroting.every((b) => b.type != null && ARBEID_TYPES.has(b.type.toLowerCase()));
+  return begroting.length > 0 && begroting.every((b) => isArbeidType(b.type));
 }
 
 /**

@@ -15,14 +15,18 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
     { data: projecten },
     { data: medewerkers },
     { data: groepen },
+    { data: regels },
     { data: werkbonnen },
     { data: meldingen },
     { data: inkoopRaw },
     { data: fotos },
+    { data: voortgangRaw },
+    { data: urenRaw },
   ] = await Promise.all([
     supabase.from("projecten").select("id, naam").order("naam"),
     supabase.from("medewerkers_view").select("id, naam"),
     supabase.from("offerte_groepen").select("id, pad, ruimte, fase, deelproject"),
+    supabase.from("offerte_regels_view").select("id, omschrijving, regelsoort, eenheid"),
     supabase
       .from("werkbonnen")
       .select("id, project_id, datum, opmerking, status, created_at, ingediend_door, werkbon_aanwezigheid(medewerker_id, dagdeel)")
@@ -40,11 +44,30 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
       )
       .order("created_at", { ascending: false }),
     supabase.from("fotos").select("id, opslagpad, werkbon_id, melding_id, inkoop_id"),
+    supabase.from("voortgang").select("werkbon_id, offerte_regel_id, percentage, werkelijk_aantal"),
+    supabase.from("uren").select("werkbon_id, medewerker_id, offerte_regel_id, uren"),
   ]);
 
   const naamPerMedewerker = new Map((medewerkers ?? []).map((m) => [m.id, m.naam]));
   const naamPerProject = new Map((projecten ?? []).map((p) => [p.id, p.naam]));
   const labelPerGroep = new Map((groepen ?? []).map((g) => [g.id, g.deelproject ?? g.fase ?? g.ruimte]));
+  const omschrijvingPerRegel = new Map((regels ?? []).map((r) => [r.id, r.omschrijving]));
+
+  const voortgangPerWerkbon = new Map<string, string[]>();
+  for (const v of voortgangRaw ?? []) {
+    if (!voortgangPerWerkbon.has(v.werkbon_id)) voortgangPerWerkbon.set(v.werkbon_id, []);
+    const omschrijving = omschrijvingPerRegel.get(v.offerte_regel_id) ?? "?";
+    const waarde = v.percentage != null ? `${v.percentage}%` : v.werkelijk_aantal != null ? `${v.werkelijk_aantal}` : "—";
+    voortgangPerWerkbon.get(v.werkbon_id)!.push(`${omschrijving}: ${waarde}`);
+  }
+
+  const urenPerWerkbon = new Map<string, string[]>();
+  for (const u of urenRaw ?? []) {
+    if (!urenPerWerkbon.has(u.werkbon_id)) urenPerWerkbon.set(u.werkbon_id, []);
+    const omschrijving = omschrijvingPerRegel.get(u.offerte_regel_id) ?? "?";
+    const naam = naamPerMedewerker.get(u.medewerker_id) ?? "?";
+    urenPerWerkbon.get(u.werkbon_id)!.push(`${naam} · ${omschrijving}: ${u.uren} uur`);
+  }
 
   const fotosPerWerkbon = new Map<string, { id: string; opslagpad: string }[]>();
   const fotosPerMelding = new Map<string, { id: string; opslagpad: string }[]>();
@@ -81,6 +104,8 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
       status: w.status,
       velden: [
         { label: "Aanwezig", waarde: aanwezigen || "—" },
+        { label: "Voortgang gemeld", waarde: (voortgangPerWerkbon.get(w.id) ?? []).join("\n") || "—" },
+        { label: "Uren geboekt", waarde: (urenPerWerkbon.get(w.id) ?? []).join("\n") || "—" },
         { label: "Opmerking", waarde: w.opmerking || "—" },
       ],
       fotos: fotosPerWerkbon.get(w.id) ?? [],
