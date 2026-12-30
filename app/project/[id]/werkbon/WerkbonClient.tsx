@@ -446,13 +446,22 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
           />
         </section>
 
-        <button
-          type="button"
-          onClick={() => router.push(`/project/${data.project.id}/meerwerk`)}
-          className="btn min-h-[52px] w-full border-[1.5px] border-accent bg-white text-sm font-bold text-[#9A3412]"
-        >
-          + Meer-/minderwerk / blokkade
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => router.push(`/project/${data.project.id}/meerwerk`)}
+            className="btn min-h-[52px] border-[1.5px] border-accent bg-white text-sm font-bold text-[#9A3412]"
+          >
+            + Meer-/minderwerk
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push(`/project/${data.project.id}/inkoop`)}
+            className="btn min-h-[52px] border-[1.5px] border-donker bg-white text-sm font-bold text-donker"
+          >
+            + Inkoop
+          </button>
+        </div>
 
         {fout && <p className="text-sm text-red-600">{fout}</p>}
 
