@@ -446,6 +446,14 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
           />
         </section>
 
+        <button
+          type="button"
+          onClick={() => router.push(`/project/${data.project.id}/meerwerk`)}
+          className="btn min-h-[52px] w-full border-[1.5px] border-accent bg-white text-sm font-bold text-[#9A3412]"
+        >
+          + Meer-/minderwerk / blokkade
+        </button>
+
         {fout && <p className="text-sm text-red-600">{fout}</p>}
 
         <button type="button" disabled={versturen} onClick={versturenKlik} className="btn-primary min-h-[56px] w-full text-base">
