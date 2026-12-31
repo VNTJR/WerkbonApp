@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { maakLeverancier, registreerInkoop, koppelFotoAanInkoop } from "@/lib/inkoop/actions";
-import type { Documentsoort, InkoopData, Koppelsoort } from "@/lib/inkoop/types";
+import { uploadFoto } from "@/lib/storage/uploadFoto";
+import { FotoKnop } from "@/components/FotoKnop";
+import type { Documentsoort, InkoopData, Koppelsoort, LeverancierRow } from "@/lib/inkoop/types";
 
 const DOCUMENTSOORT_LABELS: Record<Documentsoort, string> = {
   bon: "Bon",
@@ -21,34 +23,91 @@ const STATUS_LABELS: Record<string, string> = {
   betaald: "Betaald",
 };
 
+function fmtEuroNL(n: number): string {
+  return n.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
+}
+
 export function InkoopClient({ data }: { data: InkoopData }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
 
   const [leveranciers, setLeveranciers] = useState(data.leveranciers);
-  const [documentsoort, setDocumentsoort] = useState<Documentsoort>("bon");
   const [leverancierId, setLeverancierId] = useState("");
-  const [nieuweLeverancier, setNieuweLeverancier] = useState("");
-  const [nummer, setNummer] = useState("");
+  const [leverancierQuery, setLeverancierQuery] = useState("");
+  const [leverancierOpen, setLeverancierOpen] = useState(false);
   const [bedrag, setBedrag] = useState("");
+  const [nummer, setNummer] = useState("");
+  const [documentsoort, setDocumentsoort] = useState<Documentsoort>("bon");
   const [koppelsoort, setKoppelsoort] = useState<Koppelsoort>("regels");
   const [offerteGroepId, setOfferteGroepId] = useState("");
   const [meldingId, setMeldingId] = useState("");
   const [geselecteerdeRegels, setGeselecteerdeRegels] = useState<Set<string>>(new Set());
+  const [regelZoek, setRegelZoek] = useState("");
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const [fotoFiles, setFotoFiles] = useState<File[]>([]);
 
   const [versturen, setVersturen] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
   const [succes, setSucces] = useState<string | null>(null);
 
+  // Meest recent gebruikte leveranciers eerst -- inkoopLijst staat al op
+  // created_at aflopend, dus eerste voorkomen per leverancier_id = meest recent.
+  const recenteLeverancierIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const i of data.inkoopLijst) {
+      if (i.leverancier_id && !ids.includes(i.leverancier_id)) ids.push(i.leverancier_id);
+    }
+    return ids;
+  }, [data.inkoopLijst]);
+
+  const leverancierResultaten = useMemo(() => {
+    const query = leverancierQuery.trim().toLowerCase();
+    const matches = query ? leveranciers.filter((l) => l.naam.toLowerCase().includes(query)) : leveranciers;
+    return [...matches].sort((a, b) => {
+      const ra = recenteLeverancierIds.indexOf(a.id);
+      const rb = recenteLeverancierIds.indexOf(b.id);
+      if (ra === -1 && rb === -1) return a.naam.localeCompare(b.naam);
+      if (ra === -1) return 1;
+      if (rb === -1) return -1;
+      return ra - rb;
+    });
+  }, [leveranciers, leverancierQuery, recenteLeverancierIds]);
+
+  const bestaatExact = leveranciers.some((l) => l.naam.toLowerCase() === leverancierQuery.trim().toLowerCase());
+
   const regelsPerGroep = useMemo(() => {
     const m = new Map<string, typeof data.regels>();
+    const query = regelZoek.trim().toLowerCase();
     for (const r of data.regels) {
+      if (query && !r.omschrijving.toLowerCase().includes(query)) continue;
       if (!m.has(r.groepLabel)) m.set(r.groepLabel, []);
       m.get(r.groepLabel)!.push(r);
     }
     return m;
-  }, [data]);
+  }, [data, regelZoek]);
+
+  function kiesLeverancier(l: LeverancierRow) {
+    setLeverancierId(l.id);
+    setLeverancierQuery(l.naam);
+    setLeverancierOpen(false);
+  }
+
+  function wisLeverancier() {
+    setLeverancierId("");
+    setLeverancierQuery("");
+  }
+
+  async function nieuweLeverancierToevoegen() {
+    const naam = leverancierQuery.trim();
+    if (!naam) return;
+    try {
+      const { id } = await maakLeverancier(naam);
+      setLeveranciers((prev) => [...prev, { id, naam }].sort((a, b) => a.naam.localeCompare(b.naam)));
+      kiesLeverancier({ id, naam });
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : "Leverancier toevoegen mislukt");
+    }
+  }
 
   function toggleRegel(id: string) {
     setGeselecteerdeRegels((prev) => {
@@ -59,24 +118,11 @@ export function InkoopClient({ data }: { data: InkoopData }) {
     });
   }
 
-  async function nieuweLeverancierToevoegen() {
-    if (!nieuweLeverancier.trim()) return;
-    try {
-      const { id } = await maakLeverancier(nieuweLeverancier.trim());
-      const naam = nieuweLeverancier.trim();
-      setLeveranciers((prev) => [...prev, { id, naam }].sort((a, b) => a.naam.localeCompare(b.naam)));
-      setLeverancierId(id);
-      setNieuweLeverancier("");
-    } catch (err) {
-      setFout(err instanceof Error ? err.message : "Leverancier toevoegen mislukt");
-    }
-  }
-
   function resetForm() {
-    setDocumentsoort("bon");
-    setLeverancierId("");
-    setNummer("");
+    wisLeverancier();
     setBedrag("");
+    setNummer("");
+    setDocumentsoort("bon");
     setKoppelsoort("regels");
     setOfferteGroepId("");
     setMeldingId("");
@@ -104,10 +150,8 @@ export function InkoopClient({ data }: { data: InkoopData }) {
         offerteRegelIds: Array.from(geselecteerdeRegels),
       });
 
-      for (const [i, bestand] of fotoFiles.entries()) {
-        const pad = `${data.project.id}/inkoop/${inkoop_id}/${Date.now()}-${i}-${bestand.name}`;
-        const { error } = await supabase.storage.from("werkbon-fotos").upload(pad, bestand);
-        if (error) throw error;
+      for (const bestand of fotoFiles) {
+        const pad = await uploadFoto(supabase, bestand, `${data.project.id}/inkoop/${inkoop_id}`);
         await koppelFotoAanInkoop(data.project.id, inkoop_id, pad);
       }
 
@@ -152,6 +196,85 @@ export function InkoopClient({ data }: { data: InkoopData }) {
           <h2 className="text-base font-bold">Inkoop registreren</h2>
 
           <div>
+            <label className="label">Foto</label>
+            <div className="grid grid-cols-4 gap-2">
+              {fotoFiles.map((f, i) => (
+                <div key={i} className="flex aspect-square items-center justify-center rounded-lg bg-[#E7E5E0] text-xs text-donker/60">
+                  {f.name.slice(0, 10)}
+                </div>
+              ))}
+              <FotoKnop camera onBestanden={(bestanden) => setFotoFiles((prev) => [...prev, ...Array.from(bestanden)])} />
+            </div>
+          </div>
+
+          <div className="relative">
+            <label className="label">Leverancier</label>
+            <div className="flex gap-2">
+              <input
+                className="input"
+                placeholder="Zoek of typ een leveranciernaam…"
+                value={leverancierQuery}
+                onChange={(e) => {
+                  setLeverancierQuery(e.target.value);
+                  setLeverancierId("");
+                  setLeverancierOpen(true);
+                }}
+                onFocus={() => setLeverancierOpen(true)}
+                onBlur={() => setTimeout(() => setLeverancierOpen(false), 150)}
+              />
+              {leverancierQuery && (
+                <button type="button" onClick={wisLeverancier} className="btn-secondary whitespace-nowrap text-sm">
+                  Wissen
+                </button>
+              )}
+            </div>
+            {leverancierOpen && (
+              <div className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-[#CFCCC5] bg-white shadow-lg">
+                {leverancierResultaten.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onMouseDown={() => kiesLeverancier(l)}
+                    className={`block w-full px-3 py-2 text-left text-sm hover:bg-achtergrond ${
+                      recenteLeverancierIds.includes(l.id) ? "font-semibold" : ""
+                    }`}
+                  >
+                    {l.naam}
+                  </button>
+                ))}
+                {leverancierQuery.trim() && !bestaatExact && (
+                  <button
+                    type="button"
+                    onMouseDown={nieuweLeverancierToevoegen}
+                    className="block w-full px-3 py-2 text-left text-sm font-semibold text-accent hover:bg-achtergrond"
+                  >
+                    + Toevoegen &quot;{leverancierQuery.trim()}&quot;
+                  </button>
+                )}
+                {leverancierResultaten.length === 0 && !leverancierQuery.trim() && (
+                  <p className="px-3 py-2 text-sm text-donker/60">Typ om te zoeken of een nieuwe leverancier toe te voegen.</p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="label">Bedrag (optioneel, excl. btw)</label>
+            <input
+              className="input"
+              inputMode="decimal"
+              placeholder="0,00"
+              value={bedrag}
+              onChange={(e) => setBedrag(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="label">Nummer</label>
+            <input className="input" placeholder="Bon-/factuurnummer" value={nummer} onChange={(e) => setNummer(e.target.value)} />
+          </div>
+
+          <div>
             <label className="label">Documentsoort</label>
             <div className="flex flex-wrap gap-2">
               {(Object.keys(DOCUMENTSOORT_LABELS) as Documentsoort[]).map((d) => (
@@ -164,46 +287,6 @@ export function InkoopClient({ data }: { data: InkoopData }) {
                   {DOCUMENTSOORT_LABELS[d]}
                 </button>
               ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="label">Leverancier</label>
-            <select className="input" value={leverancierId} onChange={(e) => setLeverancierId(e.target.value)}>
-              <option value="">Geen / onbekend</option>
-              {leveranciers.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.naam}
-                </option>
-              ))}
-            </select>
-            <div className="mt-1 flex gap-2">
-              <input
-                className="input"
-                placeholder="Nieuwe leverancier toevoegen…"
-                value={nieuweLeverancier}
-                onChange={(e) => setNieuweLeverancier(e.target.value)}
-              />
-              <button type="button" onClick={nieuweLeverancierToevoegen} className="btn-secondary whitespace-nowrap text-sm">
-                + Toevoegen
-              </button>
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <label className="label">Nummer</label>
-              <input className="input" placeholder="Bon-/factuurnummer" value={nummer} onChange={(e) => setNummer(e.target.value)} />
-            </div>
-            <div className="flex-1">
-              <label className="label">Bedrag (optioneel)</label>
-              <input
-                className="input"
-                inputMode="decimal"
-                placeholder="0,00"
-                value={bedrag}
-                onChange={(e) => setBedrag(e.target.value)}
-              />
             </div>
           </div>
 
@@ -229,18 +312,42 @@ export function InkoopClient({ data }: { data: InkoopData }) {
           </div>
 
           {koppelsoort === "regels" && (
-            <div className="flex max-h-64 flex-col gap-3 overflow-y-auto rounded-lg border border-[#E7E5E0] p-2">
-              {Array.from(regelsPerGroep.entries()).map(([groepLabel, regelsInGroep]) => (
-                <div key={groepLabel}>
-                  <p className="mb-1 text-xs font-semibold text-donker/60">{groepLabel}</p>
-                  {regelsInGroep.map((r) => (
-                    <label key={r.id} className="flex items-center gap-2 py-1 text-sm">
-                      <input type="checkbox" checked={geselecteerdeRegels.has(r.id)} onChange={() => toggleRegel(r.id)} />
-                      {r.omschrijving}
-                    </label>
-                  ))}
-                </div>
-              ))}
+            <div className="flex flex-col gap-2">
+              <input
+                className="input"
+                placeholder="Zoek offerteregel…"
+                value={regelZoek}
+                onChange={(e) => setRegelZoek(e.target.value)}
+              />
+              <div className="flex max-h-64 flex-col gap-1 overflow-y-auto rounded-lg border border-[#E7E5E0] p-2">
+                {Array.from(regelsPerGroep.entries()).map(([groepLabel, regelsInGroep]) => {
+                  const isOpen = regelZoek.trim() !== "" || !!open[groepLabel];
+                  const aantalGeselecteerd = regelsInGroep.filter((r) => geselecteerdeRegels.has(r.id)).length;
+                  return (
+                    <div key={groepLabel}>
+                      <button
+                        type="button"
+                        onClick={() => setOpen((p) => ({ ...p, [groepLabel]: !p[groepLabel] }))}
+                        className="flex w-full items-center justify-between py-1 text-left"
+                      >
+                        <span className="text-xs font-semibold text-donker/60">{groepLabel}</span>
+                        <span className="text-xs text-donker/60">
+                          {aantalGeselecteerd > 0 ? `${aantalGeselecteerd} gekozen · ` : ""}
+                          {isOpen ? "▾" : "▸"}
+                        </span>
+                      </button>
+                      {isOpen &&
+                        regelsInGroep.map((r) => (
+                          <label key={r.id} className="flex items-center gap-2 py-1 text-sm">
+                            <input type="checkbox" checked={geselecteerdeRegels.has(r.id)} onChange={() => toggleRegel(r.id)} />
+                            {r.omschrijving}
+                          </label>
+                        ))}
+                    </div>
+                  );
+                })}
+                {regelsPerGroep.size === 0 && <p className="text-sm text-donker/60">Geen offerteregels gevonden.</p>}
+              </div>
             </div>
           )}
 
@@ -272,18 +379,6 @@ export function InkoopClient({ data }: { data: InkoopData }) {
             </div>
           )}
 
-          <div>
-            <label className="label">Foto</label>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="input"
-              onChange={(e) => setFotoFiles(e.target.files ? Array.from(e.target.files) : [])}
-            />
-            {fotoFiles.length > 0 && <p className="mt-1 text-xs text-donker/60">{fotoFiles.length} foto(&apos;s) geselecteerd</p>}
-          </div>
-
           <button type="button" disabled={versturen} onClick={versturenKlik} className="btn-primary min-h-[56px] w-full">
             {versturen ? "Bezig..." : "Inkoop registreren"}
           </button>
@@ -301,11 +396,11 @@ export function InkoopClient({ data }: { data: InkoopData }) {
                 </span>
                 <span className="text-xs text-donker/60">
                   {koppelingLabel(i)}
-                  {i.bedrag_excl != null ? ` · €${i.bedrag_excl.toFixed(2)}` : ""}
+                  {i.bedrag_excl != null ? ` · ${fmtEuroNL(i.bedrag_excl)} excl. btw` : ""}
                 </span>
               </div>
               <span className="whitespace-nowrap rounded bg-[#E7E5E0] px-2 py-1 text-xs font-semibold text-donker">
-                {STATUS_LABELS[i.status]}
+                {i.leverancier_naam == null || i.bedrag_excl == null ? "Aanvullen" : STATUS_LABELS[i.status]}
               </span>
             </div>
           ))}

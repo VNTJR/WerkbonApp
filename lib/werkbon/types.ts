@@ -50,6 +50,10 @@ export interface WerkbonData {
   groepen: OfferteGroepRow[];
   medewerkers: MedewerkerRow[];
   datum: string;
+  /** Vroegste datum die gekozen mag worden (14 dagen terug). */
+  minDatum: string;
+  /** Laatste datum die gekozen mag worden (vandaag). */
+  maxDatum: string;
   bestaandeWerkbon: {
     id: string;
     opmerking: string | null;
@@ -58,4 +62,11 @@ export interface WerkbonData {
   } | null;
   standen: VoortgangStand[];
   uren: UrenStand[];
+  /** Voor "Zelfde als vorige keer" -- null als er nog geen eerdere werkbon is. */
+  vorigeWerkbon: {
+    datum: string;
+    aanwezigheid: { medewerker_id: string; dagdeel: Dagdeel }[];
+    /** offerte_regel_id's waar toen voortgang of uren op geboekt zijn -- bepaalt welke titelblokken open gaan. */
+    geopendeRegelIds: string[];
+  } | null;
 }

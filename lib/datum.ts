@@ -14,6 +14,13 @@ export function datumLabel(datum: string): string {
   return `${DAGEN[d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}`.toUpperCase();
 }
 
+/** 'YYYY-MM-DD' van `n` dagen vóór vandaag (Europe/Amsterdam). */
+export function datumNDagenTerug(n: number): string {
+  const d = new Date(vandaagNL() + "T12:00:00");
+  d.setDate(d.getDate() - n);
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(d);
+}
+
 /** Aantal hele dagen tussen twee 'YYYY-MM-DD'-datums (b - a), negatief als b vóór a ligt. */
 export function dagenTussen(a: string, b: string): number {
   const msPerDag = 24 * 60 * 60 * 1000;

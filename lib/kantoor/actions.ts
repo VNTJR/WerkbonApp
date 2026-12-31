@@ -55,6 +55,16 @@ export async function haalStatusHistorie(entiteit: Entiteit, id: string): Promis
   }));
 }
 
+/** Kantoor vult ontbrekende leverancier/bedrag aan vanuit de inbox (label "Aanvullen"). */
+export async function vulInkoopAan(inkoopId: string, leverancierId: string | null, bedragExcl: number | null): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("inkoop")
+    .update({ leverancier_id: leverancierId, bedrag_excl: bedragExcl })
+    .eq("id", inkoopId);
+  if (error) throw new Error(`Aanvullen mislukt: ${error.message}`);
+}
+
 export async function huidigeRol(): Promise<string | null> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("huidige_rol");

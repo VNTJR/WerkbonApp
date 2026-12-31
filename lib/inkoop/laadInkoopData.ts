@@ -13,7 +13,7 @@ export async function laadInkoopData(supabase: WerkbonClient, projectId: string)
       supabase.from("meldingen_view").select("id, omschrijving, soort").eq("project_id", projectId).order("gemeld_op", { ascending: false }),
       supabase
         .from("inkoop")
-        .select("id, documentsoort, nummer, bedrag_excl, koppelsoort, status, created_at, leveranciers(naam)")
+        .select("id, documentsoort, nummer, bedrag_excl, koppelsoort, status, created_at, leverancier_id, leveranciers(naam)")
         .eq("project_id", projectId)
         .order("created_at", { ascending: false }),
     ]);
@@ -44,6 +44,7 @@ export async function laadInkoopData(supabase: WerkbonClient, projectId: string)
     inkoopLijst: (inkoopRaw ?? []).map((i) => ({
       id: i.id,
       documentsoort: i.documentsoort,
+      leverancier_id: i.leverancier_id,
       leverancier_naam: (i.leveranciers as unknown as { naam: string } | null)?.naam ?? null,
       nummer: i.nummer,
       bedrag_excl: i.bedrag_excl,

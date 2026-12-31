@@ -19,6 +19,10 @@ export interface InboxItem {
   door: string;
   wanneer: string;
   status: string;
+  /** Overschrijft het getoonde statuslabel zonder de echte status (en daarmee de workflow-knoppen) te wijzigen -- bv. "Aanvullen" bij ontbrekende inkoopgegevens. */
+  labelOverride?: string;
+  /** Alleen bij soort "inkoop" met labelOverride "Aanvullen": huidige waarden voor het invulformulier. */
+  inkoopAanvullen?: { leverancierId: string | null; bedragExcl: number | null };
   velden: InboxVeld[];
   fotos: InboxFoto[];
   /** Voor statushistorie: welke tabel/entiteit dit is in de historie. */
@@ -27,6 +31,7 @@ export interface InboxItem {
 
 export interface InboxData {
   projecten: { id: string; naam: string }[];
+  leveranciers: { id: string; naam: string }[];
   items: InboxItem[];
 }
 

@@ -4,6 +4,10 @@ import type { InboxData, InboxItem } from "./types";
 
 type WerkbonClient = SupabaseClient<any, any, any>;
 
+function fmtEuroNL(n: number): string {
+  return n.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
+}
+
 const MELDING_SOORT_TITEL: Record<string, string> = {
   meerwerk: "Meerwerk",
   minderwerk: "Minderwerk",
@@ -20,6 +24,7 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
   // heeft de leverancier-naam al ingebakken i.p.v. een embed.
   const [
     { data: projecten },
+    { data: leveranciers },
     { data: medewerkers },
     { data: groepen },
     { data: regels },
@@ -32,6 +37,7 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
     { data: urenRaw },
   ] = await Promise.all([
     supabase.from("projecten").select("id, naam").order("naam"),
+    supabase.from("leveranciers").select("id, naam").eq("actief", true).order("naam"),
     supabase.from("medewerkers_view").select("id, naam"),
     supabase.from("offerte_groepen").select("id, pad, ruimte, fase, deelproject"),
     supabase.from("offerte_regels_view").select("id, omschrijving, regelsoort, eenheid"),
@@ -49,7 +55,7 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
     supabase
       .from("inkoop_kantoor_view")
       .select(
-        "id, project_id, documentsoort, nummer, bedrag_excl, koppelsoort, offerte_groep_id, melding_id, status, geregistreerd_door, created_at, leverancier_naam"
+        "id, project_id, documentsoort, nummer, bedrag_excl, koppelsoort, offerte_groep_id, melding_id, status, geregistreerd_door, created_at, leverancier_id, leverancier_naam"
       )
       .order("created_at", { ascending: false }),
     supabase.from("fotos_kantoor_view").select("id, opslagpad, werkbon_id, melding_id, inkoop_id"),
@@ -173,9 +179,14 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
       door: naamPerMedewerker.get(i.geregistreerd_door) ?? "?",
       wanneer: i.created_at,
       status: i.status,
+      labelOverride: i.leverancier_naam == null || i.bedrag_excl == null ? "Aanvullen" : undefined,
+      inkoopAanvullen:
+        i.leverancier_naam == null || i.bedrag_excl == null
+          ? { leverancierId: i.leverancier_id, bedragExcl: i.bedrag_excl }
+          : undefined,
       velden: [
         { label: "Documentsoort", waarde: i.documentsoort },
-        { label: "Bedrag", waarde: i.bedrag_excl != null ? `€ ${Number(i.bedrag_excl).toFixed(2)} excl. btw` : "—" },
+        { label: "Bedrag", waarde: i.bedrag_excl != null ? fmtEuroNL(Number(i.bedrag_excl)) + " excl. btw" : "—" },
         { label: "Gekoppeld aan", waarde: gekoppeldAan },
       ],
       fotos: fotosPerInkoop.get(i.id) ?? [],
@@ -187,6 +198,7 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
 
   return {
     projecten: (projecten ?? []).map((p) => ({ id: p.id, naam: p.naam })),
+    leveranciers: leveranciers ?? [],
     items,
   };
 }

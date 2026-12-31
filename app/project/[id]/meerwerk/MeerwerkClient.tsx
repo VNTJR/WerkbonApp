@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { vandaagNL } from "@/lib/datum";
 import { maakMelding, meldBlokkade, koppelFotoAanMelding } from "@/lib/meldingen/actions";
+import { uploadFoto as uploadFotoNaarStorage } from "@/lib/storage/uploadFoto";
+import { FotoKnop } from "@/components/FotoKnop";
 import HandtekeningPad from "@/components/HandtekeningPad";
+
+const EENHEID_KEUZES = ["uur", "m²", "m¹", "stuk", "anders"] as const;
+type EenheidKeuze = (typeof EENHEID_KEUZES)[number];
 import type { Afrekening, MeldingenData, MeldingStatus, Oorzaak, OpdrachtDoor } from "@/lib/meldingen/types";
 
 const STATUS_LABELS: Record<MeldingStatus, string> = {
@@ -42,7 +47,8 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
   const [offerteGroepId, setOfferteGroepId] = useState<string>(""); // '' = buiten offerte
   const [omschrijving, setOmschrijving] = useState("");
   const [hoeveelheid, setHoeveelheid] = useState("");
-  const [eenheid, setEenheid] = useState("");
+  const [eenheidKeuze, setEenheidKeuze] = useState<EenheidKeuze | "">("");
+  const [eenheidAnders, setEenheidAnders] = useState("");
   const [opdrachtDoor, setOpdrachtDoor] = useState<OpdrachtDoor | "">("");
   const [klantGeinformeerd, setKlantGeinformeerd] = useState(false);
   const [directeUitvoering, setDirecteUitvoering] = useState(false);
@@ -64,7 +70,8 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
     setOfferteGroepId("");
     setOmschrijving("");
     setHoeveelheid("");
-    setEenheid("");
+    setEenheidKeuze("");
+    setEenheidAnders("");
     setOpdrachtDoor("");
     setKlantGeinformeerd(false);
     setDirecteUitvoering(false);
@@ -72,12 +79,6 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
     setHandtekeningBlob(null);
     setRegieUren({});
     setFotoFiles([]);
-  }
-
-  async function uploadFoto(bestand: File, pad: string): Promise<string> {
-    const { error } = await supabase.storage.from("werkbon-fotos").upload(pad, bestand);
-    if (error) throw error;
-    return pad;
   }
 
   async function versturenMelding() {
@@ -107,7 +108,7 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
         offerteGroepId: offerteGroepId || null,
         omschrijving: omschrijving.trim(),
         hoeveelheid: hoeveelheid ? parseFloat(hoeveelheid.replace(",", ".")) : null,
-        eenheid: eenheid.trim() || null,
+        eenheid: (eenheidKeuze === "anders" ? eenheidAnders.trim() : eenheidKeuze) || null,
         opdrachtDoor: opdrachtDoor as OpdrachtDoor,
         klantGeinformeerd,
         directeUitvoering,
@@ -117,9 +118,8 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
         datum,
       });
 
-      for (const [i, bestand] of fotoFiles.entries()) {
-        const pad = `${data.project.id}/meldingen/${melding_id}/${Date.now()}-${i}-${bestand.name}`;
-        await uploadFoto(bestand, pad);
+      for (const bestand of fotoFiles) {
+        const pad = await uploadFotoNaarStorage(supabase, bestand, `${data.project.id}/meldingen/${melding_id}`);
         await koppelFotoAanMelding(data.project.id, melding_id, pad);
       }
 
@@ -244,7 +244,28 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
               </div>
               <div className="flex-1">
                 <label className="label">Eenheid</label>
-                <input className="input" placeholder="m², st…" value={eenheid} onChange={(e) => setEenheid(e.target.value)} />
+                <div className="flex flex-wrap gap-1.5">
+                  {EENHEID_KEUZES.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setEenheidKeuze(v)}
+                      className={`btn min-h-[36px] px-3 text-xs ${
+                        eenheidKeuze === v ? "bg-donker text-white" : "bg-white text-donker border border-[#CFCCC5]"
+                      }`}
+                    >
+                      {v === "anders" ? "Anders" : v}
+                    </button>
+                  ))}
+                </div>
+                {eenheidKeuze === "anders" && (
+                  <input
+                    className="input mt-1.5"
+                    placeholder="Typ de eenheid"
+                    value={eenheidAnders}
+                    onChange={(e) => setEenheidAnders(e.target.value)}
+                  />
+                )}
               </div>
             </div>
 
@@ -335,14 +356,14 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
 
             <div>
               <label className="label">Foto&apos;s</label>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                className="input"
-                onChange={(e) => setFotoFiles(e.target.files ? Array.from(e.target.files) : [])}
-              />
-              {fotoFiles.length > 0 && <p className="mt-1 text-xs text-donker/60">{fotoFiles.length} foto(&apos;s) geselecteerd</p>}
+              <div className="grid grid-cols-4 gap-2">
+                {fotoFiles.map((f, i) => (
+                  <div key={i} className="flex aspect-square items-center justify-center rounded-lg bg-[#E7E5E0] text-xs text-donker/60">
+                    {f.name.slice(0, 10)}
+                  </div>
+                ))}
+                <FotoKnop onBestanden={(bestanden) => setFotoFiles((prev) => [...prev, ...Array.from(bestanden)])} />
+              </div>
             </div>
 
             <button type="button" disabled={versturen} onClick={versturenMelding} className="btn-primary min-h-[56px] w-full">

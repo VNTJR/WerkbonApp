@@ -22,6 +22,7 @@ export interface MeldingOptie {
 export interface InkoopRow {
   id: string;
   documentsoort: Documentsoort;
+  leverancier_id: string | null;
   leverancier_naam: string | null;
   nummer: string | null;
   bedrag_excl: number | null;

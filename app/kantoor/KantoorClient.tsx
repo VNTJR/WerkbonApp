@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { zetStatus, haalStatusHistorie } from "@/lib/kantoor/actions";
+import { zetStatus, haalStatusHistorie, vulInkoopAan } from "@/lib/kantoor/actions";
 import type { InboxData, InboxItem, InboxSoort, StatusHistorieRow } from "@/lib/kantoor/types";
 
 const SOORT_LABELS: Record<InboxSoort, string> = {
@@ -199,7 +199,7 @@ export function KantoorClient({ data }: { data: InboxData }) {
                     {i.projectNaam} · {i.door} · {wanneerLabel(i.wanneer)}
                   </span>
                 </span>
-                <span className="truncate text-xs font-semibold">{STATUS_LABELS[i.status] ?? i.status}</span>
+                <span className="truncate text-xs font-semibold">{i.labelOverride ?? STATUS_LABELS[i.status] ?? i.status}</span>
               </button>
             ))}
           </section>
@@ -241,6 +241,18 @@ export function KantoorClient({ data }: { data: InboxData }) {
                   ))}
                 </dl>
 
+                {geselecteerd.inkoopAanvullen && (
+                  <AanvullenForm
+                    // key: op een ander item een eigen, verse formulierstand i.p.v.
+                    // een effect dat de stand bij wisseling handmatig terugzet.
+                    key={geselecteerd.id}
+                    inkoopId={geselecteerd.id}
+                    aanvullen={geselecteerd.inkoopAanvullen}
+                    leveranciers={data.leveranciers}
+                    onOpgeslagen={() => router.refresh()}
+                  />
+                )}
+
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-semibold text-donker/60">VERLOOP</span>
                   <ol className="flex flex-col gap-1.5">
@@ -277,6 +289,58 @@ export function KantoorClient({ data }: { data: InboxData }) {
           </aside>
         </div>
       </main>
+    </div>
+  );
+}
+
+function AanvullenForm({
+  inkoopId,
+  aanvullen,
+  leveranciers,
+  onOpgeslagen,
+}: {
+  inkoopId: string;
+  aanvullen: { leverancierId: string | null; bedragExcl: number | null };
+  leveranciers: { id: string; naam: string }[];
+  onOpgeslagen: () => void;
+}) {
+  const [leverancierId, setLeverancierId] = useState(aanvullen.leverancierId ?? "");
+  const [bedrag, setBedrag] = useState(aanvullen.bedragExcl != null ? String(aanvullen.bedragExcl).replace(".", ",") : "");
+  const [bezig, setBezig] = useState(false);
+  const [fout, setFout] = useState<string | null>(null);
+
+  async function opslaan() {
+    setBezig(true);
+    setFout(null);
+    try {
+      const bedragGetal = bedrag.trim() ? parseFloat(bedrag.replace(",", ".")) : null;
+      await vulInkoopAan(inkoopId, leverancierId || null, bedragGetal);
+      onOpgeslagen();
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : "Aanvullen mislukt");
+    } finally {
+      setBezig(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
+      <span className="text-xs font-semibold text-amber-800">AANVULLEN</span>
+      <div className="flex gap-2">
+        <select className="input" value={leverancierId} onChange={(e) => setLeverancierId(e.target.value)}>
+          <option value="">Geen / onbekend</option>
+          {leveranciers.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.naam}
+            </option>
+          ))}
+        </select>
+        <input className="input" inputMode="decimal" placeholder="Bedrag excl. btw" value={bedrag} onChange={(e) => setBedrag(e.target.value)} />
+      </div>
+      {fout && <p className="text-sm text-red-600">{fout}</p>}
+      <button type="button" disabled={bezig} onClick={opslaan} className="btn-primary text-sm">
+        {bezig ? "Bezig..." : "Opslaan"}
+      </button>
     </div>
   );
 }
