@@ -12,8 +12,8 @@ interface NavItem {
   icoon: (actief: boolean) => React.ReactNode;
 }
 
-// Naslag komt pas beschikbaar zodra fase 4 klaar is.
-const NASLAG_BESCHIKBAAR = false;
+// Fase 4 is klaar -- Naslag staat aan.
+const NASLAG_BESCHIKBAAR = true;
 
 function IconProjecten({ actief }: { actief: boolean }) {
   return (
