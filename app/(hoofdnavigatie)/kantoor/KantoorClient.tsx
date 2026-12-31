@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { zetStatus, haalStatusHistorie, vulInkoopAan } from "@/lib/kantoor/actions";
+import { EINDSTATUS } from "@/lib/kantoor/types";
 import type { InboxData, InboxItem, InboxSoort, StatusHistorieRow } from "@/lib/kantoor/types";
 
 const SOORT_LABELS: Record<InboxSoort, string> = {
@@ -53,14 +54,6 @@ const VOLGENDE: Record<string, { label: string; naar: string }> = {
   "werkbon:nieuw": { label: "Markeer als verwerkt", naar: "verwerkt" },
 };
 
-const EINDSTATUS: Record<InboxSoort, string> = {
-  meerwerk: "gefactureerd",
-  minderwerk: "gefactureerd",
-  blokkade: "opgelost",
-  inkoop: "betaald",
-  werkbon: "verwerkt",
-};
-
 function entiteitVan(soort: InboxSoort): "melding" | "inkoop" | "werkbon" {
   if (soort === "inkoop") return "inkoop";
   if (soort === "werkbon") return "werkbon";
@@ -78,8 +71,11 @@ export function KantoorClient({ data }: { data: InboxData }) {
 
   const [filterSoort, setFilterSoort] = useState<"alles" | InboxSoort>("alles");
   const [filterProject, setFilterProject] = useState<string>("");
+  const [toonAfgehandeld, setToonAfgehandeld] = useState(false);
   const [items, setItems] = useState<InboxItem[]>(data.items);
-  const [geselecteerdId, setGeselecteerdId] = useState<string | null>(data.items[0]?.id ?? null);
+  // null tot iemand iets aanklikt -- op de telefoon bepaalt dit of de lijst of
+  // het detail getoond wordt (geen auto-selectie, zie render hieronder).
+  const [geselecteerdId, setGeselecteerdId] = useState<string | null>(null);
   const [historie, setHistorie] = useState<StatusHistorieRow[]>([]);
   const [fotoUrls, setFotoUrls] = useState<Record<string, string>>({});
   const [bezig, setBezig] = useState(false);
@@ -88,12 +84,15 @@ export function KantoorClient({ data }: { data: InboxData }) {
   const gefilterd = useMemo(
     () =>
       items.filter(
-        (i) => (filterSoort === "alles" || i.soort === filterSoort) && (!filterProject || i.projectId === filterProject)
+        (i) =>
+          (filterSoort === "alles" || i.soort === filterSoort) &&
+          (!filterProject || i.projectId === filterProject) &&
+          (toonAfgehandeld || i.status !== EINDSTATUS[i.soort])
       ),
-    [items, filterSoort, filterProject]
+    [items, filterSoort, filterProject, toonAfgehandeld]
   );
 
-  const geselecteerd = gefilterd.find((i) => i.id === geselecteerdId) ?? gefilterd[0] ?? null;
+  const geselecteerd = gefilterd.find((i) => i.id === geselecteerdId) ?? null;
 
   useEffect(() => {
     if (!geselecteerd) return;
@@ -151,32 +150,45 @@ export function KantoorClient({ data }: { data: InboxData }) {
         <p className="text-sm text-white/60">Alles wat uit het veld binnenkomt.</p>
       </header>
 
-      <main className="mx-auto flex max-w-6xl flex-col gap-4 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+      <main className="flex w-full flex-col gap-4 p-4">
+        <div className={`flex flex-col gap-3 ${geselecteerd ? "hidden lg:flex" : "flex"}`}>
+          <div className="flex flex-wrap items-center gap-1.5">
             {(["alles", "werkbon", "meerwerk", "minderwerk", "blokkade", "inkoop"] as const).map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setFilterSoort(s)}
-                className={`btn text-sm ${filterSoort === s ? "bg-donker text-white" : "bg-white text-donker border border-donker"}`}
+                className={`min-h-[44px] rounded-full border px-3 text-xs font-semibold ${
+                  filterSoort === s ? "border-donker bg-donker text-white" : "border-[#CFCCC5] bg-white text-donker"
+                }`}
               >
                 {s === "alles" ? "Alles" : SOORT_LABELS[s]} · {s === "alles" ? items.length : items.filter((i) => i.soort === s).length}
               </button>
             ))}
           </div>
-          <select className="input max-w-[220px]" value={filterProject} onChange={(e) => setFilterProject(e.target.value)}>
-            <option value="">Alle projecten</option>
-            {data.projecten.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.naam}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <select className="input min-h-[44px] max-w-[220px] py-2 text-sm" value={filterProject} onChange={(e) => setFilterProject(e.target.value)}>
+              <option value="">Alle projecten</option>
+              {data.projecten.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.naam}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setToonAfgehandeld((v) => !v)}
+              className={`min-h-[44px] rounded-full border px-3 text-xs font-semibold ${
+                toonAfgehandeld ? "border-donker bg-donker text-white" : "border-[#CFCCC5] bg-white text-donker"
+              }`}
+            >
+              {toonAfgehandeld ? "Toont ook afgehandeld" : "Alleen onafgehandeld"}
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          <section className="card flex-[2] overflow-hidden !p-0">
+          <section className={`card flex-[2] overflow-hidden !p-0 ${geselecteerd ? "hidden lg:block" : "block"}`}>
             <div className="grid grid-cols-[110px_minmax(0,1fr)_130px] gap-3 border-b border-[#ECEAE5] px-4 py-2 text-xs font-semibold text-donker/60">
               <span>SOORT</span>
               <span>MELDING</span>
@@ -204,11 +216,21 @@ export function KantoorClient({ data }: { data: InboxData }) {
             ))}
           </section>
 
-          <aside className="card flex-1 flex flex-col gap-4">
+          <aside className={`card flex-1 flex-col gap-4 ${geselecteerd ? "flex" : "hidden lg:flex"}`}>
             {!geselecteerd ? (
               <p className="text-sm text-donker/60">Selecteer links een melding.</p>
             ) : (
               <>
+                <button
+                  type="button"
+                  onClick={() => setGeselecteerdId(null)}
+                  className="flex items-center gap-1 self-start text-sm font-semibold text-donker/70 lg:hidden"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M15 18l-6-6 6-6" />
+                  </svg>
+                  Terug naar lijst
+                </button>
                 <div className="flex flex-col gap-1">
                   <span className="w-fit rounded bg-[#ECEAE5] px-2 py-0.5 text-xs font-bold">{SOORT_LABELS[geselecteerd.soort]}</span>
                   <h2 className="text-lg font-bold">{geselecteerd.titel}</h2>

@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { maakLeverancier, registreerInkoop, koppelFotoAanInkoop } from "@/lib/inkoop/actions";
 import { uploadFoto } from "@/lib/storage/uploadFoto";
 import { FotoKnop } from "@/components/FotoKnop";
+import { Keuzeknoppen } from "@/components/Keuzeknoppen";
+import { Label } from "@/components/Label";
 import type { Documentsoort, InkoopData, Koppelsoort, LeverancierRow } from "@/lib/inkoop/types";
 
 const DOCUMENTSOORT_LABELS: Record<Documentsoort, string> = {
@@ -196,7 +198,7 @@ export function InkoopClient({ data }: { data: InkoopData }) {
           <h2 className="text-base font-bold">Inkoop registreren</h2>
 
           <div>
-            <label className="label">Foto</label>
+            <Label>Foto</Label>
             <div className="grid grid-cols-4 gap-2">
               {fotoFiles.map((f, i) => (
                 <div key={i} className="flex aspect-square items-center justify-center rounded-lg bg-[#E7E5E0] text-xs text-donker/60">
@@ -208,7 +210,7 @@ export function InkoopClient({ data }: { data: InkoopData }) {
           </div>
 
           <div className="relative">
-            <label className="label">Leverancier</label>
+            <Label>Leverancier</Label>
             <div className="flex gap-2">
               <input
                 className="input"
@@ -259,7 +261,7 @@ export function InkoopClient({ data }: { data: InkoopData }) {
           </div>
 
           <div>
-            <label className="label">Bedrag (optioneel, excl. btw)</label>
+            <Label>Bedrag (optioneel, excl. btw)</Label>
             <input
               className="input"
               inputMode="decimal"
@@ -270,45 +272,31 @@ export function InkoopClient({ data }: { data: InkoopData }) {
           </div>
 
           <div>
-            <label className="label">Nummer</label>
+            <Label>Nummer</Label>
             <input className="input" placeholder="Bon-/factuurnummer" value={nummer} onChange={(e) => setNummer(e.target.value)} />
           </div>
 
           <div>
-            <label className="label">Documentsoort</label>
-            <div className="flex flex-wrap gap-2">
-              {(Object.keys(DOCUMENTSOORT_LABELS) as Documentsoort[]).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setDocumentsoort(d)}
-                  className={`btn text-xs ${documentsoort === d ? "bg-donker text-white" : "bg-white text-donker border border-[#CFCCC5]"}`}
-                >
-                  {DOCUMENTSOORT_LABELS[d]}
-                </button>
-              ))}
-            </div>
+            <Label>Documentsoort</Label>
+            <Keuzeknoppen
+              opties={(Object.keys(DOCUMENTSOORT_LABELS) as Documentsoort[]).map((d) => ({ waarde: d, label: DOCUMENTSOORT_LABELS[d] }))}
+              waarde={documentsoort}
+              onKies={setDocumentsoort}
+            />
           </div>
 
           <div>
-            <label className="label">Koppelen aan</label>
-            <div className="flex flex-wrap gap-2">
-              {([
-                ["regels", "Offerteregels"],
-                ["groep", "Groep"],
-                ["melding", "Melding"],
-                ["buiten_offerte", "Buiten offerte"],
-              ] as [Koppelsoort, string][]).map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setKoppelsoort(v)}
-                  className={`btn text-xs ${koppelsoort === v ? "bg-donker text-white" : "bg-white text-donker border border-[#CFCCC5]"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Label>Koppelen aan</Label>
+            <Keuzeknoppen
+              opties={[
+                { waarde: "regels" as Koppelsoort, label: "Offerteregels" },
+                { waarde: "groep" as Koppelsoort, label: "Groep" },
+                { waarde: "melding" as Koppelsoort, label: "Melding" },
+                { waarde: "buiten_offerte" as Koppelsoort, label: "Buiten offerte" },
+              ]}
+              waarde={koppelsoort}
+              onKies={setKoppelsoort}
+            />
           </div>
 
           {koppelsoort === "regels" && (
@@ -353,7 +341,7 @@ export function InkoopClient({ data }: { data: InkoopData }) {
 
           {koppelsoort === "groep" && (
             <div>
-              <label className="label">Groep</label>
+              <Label>Groep</Label>
               <select className="input" value={offerteGroepId} onChange={(e) => setOfferteGroepId(e.target.value)}>
                 <option value="">Kies een groep…</option>
                 {data.groepen.map((g) => (
@@ -367,7 +355,7 @@ export function InkoopClient({ data }: { data: InkoopData }) {
 
           {koppelsoort === "melding" && (
             <div>
-              <label className="label">Melding</label>
+              <Label>Melding</Label>
               <select className="input" value={meldingId} onChange={(e) => setMeldingId(e.target.value)}>
                 <option value="">Kies een melding…</option>
                 {data.meldingen.map((m) => (

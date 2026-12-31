@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { laadTotaalDashboardData } from "@/lib/dashboard-totaal/laadTotaalDashboardData";
 import { SIGNAAL_GRENZEN } from "@/lib/berekeningen/config";
 import { SIGNAAL_LABELS, type ProjectRegel, type ProjectStatus } from "@/lib/dashboard-totaal/types";
+import { Voortgangsbalk } from "@/components/Voortgangsbalk";
+import { STATUS_TEKST, statusVoorResultaat } from "@/lib/ui/statuskleuren";
 
 function fmt(n: number): string {
   return n.toLocaleString("nl-NL", { maximumFractionDigits: 1 });
@@ -163,7 +165,7 @@ export default async function TotaalDashboardPage({
                 <Link
                   key={s}
                   href={statusLink(s)}
-                  className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold ${
+                  className={`min-h-[44px] rounded-full border px-3 py-1 text-xs font-semibold ${
                     statusFilter === s ? "border-donker bg-donker text-white" : "border-[#CFCCC5] bg-white text-donker"
                   }`}
                 >
@@ -199,14 +201,14 @@ export default async function TotaalDashboardPage({
                       <div className="text-xs text-donker/60">{STATUS_LABELS[p.status]}</div>
                     </td>
                     <td className="py-2">
-                      <div className="h-2 w-24 overflow-hidden rounded-full bg-[#E7E5E0]">
-                        <div className="h-2 rounded-full bg-donker" style={{ width: `${p.resultaat.voortgangPercentage ?? 0}%` }} />
+                      <div className="w-24">
+                        <Voortgangsbalk percentage={p.resultaat.voortgangPercentage} status={statusVoorResultaat(p.resultaat)} />
                       </div>
                       <span className="text-xs text-donker/60">
                         {p.resultaat.voortgangPercentage != null ? `${fmt(p.resultaat.voortgangPercentage)}%` : "—"}
                       </span>
                     </td>
-                    <td className={`py-2 ${p.resultaat.verschilTotNu < 0 ? "text-red-600" : ""}`}>
+                    <td className={`py-2 ${STATUS_TEKST[statusVoorResultaat(p.resultaat)]}`}>
                       {fmt(p.resultaat.werkelijkeUren)} / {fmt(p.resultaat.begrootUren)} uur
                     </td>
                     <td className="py-2">{fmt(p.resultaat.prognoseUren)} uur</td>
@@ -227,12 +229,10 @@ export default async function TotaalDashboardPage({
                   <span className="font-semibold">{p.naam}</span>
                   <span className="text-xs text-donker/60">{STATUS_LABELS[p.status]}</span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-[#E7E5E0]">
-                  <div className="h-2 rounded-full bg-donker" style={{ width: `${p.resultaat.voortgangPercentage ?? 0}%` }} />
-                </div>
+                <Voortgangsbalk percentage={p.resultaat.voortgangPercentage} status={statusVoorResultaat(p.resultaat)} />
                 <div className="flex flex-wrap justify-between gap-1 text-xs text-donker/70">
                   <span>{p.resultaat.voortgangPercentage != null ? `${fmt(p.resultaat.voortgangPercentage)}%` : "—"}</span>
-                  <span className={p.resultaat.verschilTotNu < 0 ? "font-semibold text-red-600" : ""}>
+                  <span className={`font-semibold ${STATUS_TEKST[statusVoorResultaat(p.resultaat)]}`}>
                     {fmt(p.resultaat.werkelijkeUren)}/{fmt(p.resultaat.begrootUren)} uur
                   </span>
                   <span>Prognose {fmt(p.resultaat.prognoseUren)} uur</span>
@@ -252,11 +252,11 @@ export default async function TotaalDashboardPage({
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold">Uren per week</h2>
             <div className="flex items-center gap-2">
-              <Link href={`/dashboard?week=${data.week.offset - 1}`} className="btn-secondary min-h-[36px] px-3 py-1 text-xs">
+              <Link href={`/dashboard?week=${data.week.offset - 1}`} className="btn-secondary min-h-[44px] px-3 py-1 text-xs">
                 Vorige
               </Link>
               <span className="text-xs font-semibold">{data.week.label}</span>
-              <Link href={`/dashboard?week=${data.week.offset + 1}`} className="btn-secondary min-h-[36px] px-3 py-1 text-xs">
+              <Link href={`/dashboard?week=${data.week.offset + 1}`} className="btn-secondary min-h-[44px] px-3 py-1 text-xs">
                 Volgende
               </Link>
             </div>

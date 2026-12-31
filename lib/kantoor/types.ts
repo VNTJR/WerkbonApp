@@ -41,3 +41,16 @@ export interface StatusHistorieRow {
   door_naam: string | null;
   op: string;
 }
+
+/** Eindstatus per soort -- alles daarvoor telt als "onafgehandeld" (zie telOnafgehandeld). */
+export const EINDSTATUS: Record<InboxSoort, string> = {
+  meerwerk: "gefactureerd",
+  minderwerk: "gefactureerd",
+  blokkade: "opgelost",
+  inkoop: "betaald",
+  werkbon: "verwerkt",
+};
+
+export function telOnafgehandeld(items: InboxItem[]): number {
+  return items.filter((i) => i.status !== EINDSTATUS[i.soort]).length;
+}

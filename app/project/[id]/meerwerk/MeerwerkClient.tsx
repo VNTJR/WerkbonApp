@@ -7,6 +7,8 @@ import { vandaagNL } from "@/lib/datum";
 import { maakMelding, meldBlokkade, koppelFotoAanMelding } from "@/lib/meldingen/actions";
 import { uploadFoto as uploadFotoNaarStorage } from "@/lib/storage/uploadFoto";
 import { FotoKnop } from "@/components/FotoKnop";
+import { Keuzeknoppen } from "@/components/Keuzeknoppen";
+import { Label } from "@/components/Label";
 import HandtekeningPad from "@/components/HandtekeningPad";
 
 const EENHEID_KEUZES = ["uur", "m²", "m¹", "stuk", "anders"] as const;
@@ -169,47 +171,31 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
       </header>
 
       <main className="flex flex-col gap-4 p-4">
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setModus("melding")}
-            className={`btn flex-1 text-sm ${modus === "melding" ? "bg-donker text-white" : "bg-white text-donker border border-donker"}`}
-          >
-            Meer-/minderwerk
-          </button>
-          <button
-            type="button"
-            onClick={() => setModus("blokkade")}
-            className={`btn flex-1 text-sm ${modus === "blokkade" ? "bg-donker text-white" : "bg-white text-donker border border-donker"}`}
-          >
-            Blokkade melden
-          </button>
-        </div>
+        <Keuzeknoppen
+          opties={[
+            { waarde: "melding" as Modus, label: "Meer-/minderwerk" },
+            { waarde: "blokkade" as Modus, label: "Blokkade melden" },
+          ]}
+          waarde={modus}
+          onKies={setModus}
+        />
 
         {succes && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{succes}</p>}
         {fout && <p className="text-sm text-red-600">{fout}</p>}
 
         {modus === "melding" ? (
           <section className="card flex flex-col gap-3">
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setSoort("meerwerk")}
-                className={`btn flex-1 text-sm ${soort === "meerwerk" ? "bg-accent text-white" : "bg-white text-donker border border-[#CFCCC5]"}`}
-              >
-                Meerwerk
-              </button>
-              <button
-                type="button"
-                onClick={() => setSoort("minderwerk")}
-                className={`btn flex-1 text-sm ${soort === "minderwerk" ? "bg-accent text-white" : "bg-white text-donker border border-[#CFCCC5]"}`}
-              >
-                Minderwerk
-              </button>
-            </div>
+            <Keuzeknoppen
+              opties={[
+                { waarde: "meerwerk" as const, label: "Meerwerk" },
+                { waarde: "minderwerk" as const, label: "Minderwerk" },
+              ]}
+              waarde={soort}
+              onKies={setSoort}
+            />
 
             <div>
-              <label className="label">Groep</label>
+              <Label>Groep</Label>
               <select className="input" value={offerteGroepId} onChange={(e) => setOfferteGroepId(e.target.value)}>
                 <option value="">Buiten offerte</option>
                 {data.groepen.map((g) => (
@@ -221,7 +207,7 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
             </div>
 
             <div>
-              <label className="label">Omschrijving</label>
+              <Label>Omschrijving</Label>
               <textarea
                 rows={3}
                 className="input resize-none"
@@ -233,7 +219,7 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
 
             <div className="flex gap-2">
               <div className="flex-1">
-                <label className="label">Hoeveelheid</label>
+                <Label>Hoeveelheid</Label>
                 <input
                   className="input"
                   inputMode="decimal"
@@ -243,21 +229,12 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
                 />
               </div>
               <div className="flex-1">
-                <label className="label">Eenheid</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {EENHEID_KEUZES.map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      onClick={() => setEenheidKeuze(v)}
-                      className={`btn min-h-[36px] px-3 text-xs ${
-                        eenheidKeuze === v ? "bg-donker text-white" : "bg-white text-donker border border-[#CFCCC5]"
-                      }`}
-                    >
-                      {v === "anders" ? "Anders" : v}
-                    </button>
-                  ))}
-                </div>
+                <Label>Eenheid</Label>
+                <Keuzeknoppen
+                  opties={EENHEID_KEUZES.map((v) => ({ waarde: v, label: v === "anders" ? "Anders" : v }))}
+                  waarde={eenheidKeuze || undefined}
+                  onKies={setEenheidKeuze}
+                />
                 {eenheidKeuze === "anders" && (
                   <input
                     className="input mt-1.5"
@@ -270,19 +247,16 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
             </div>
 
             <div>
-              <label className="label">Wie gaf opdracht?</label>
-              <div className="flex gap-2">
-                {(["klant", "niels", "uitvoerder"] as OpdrachtDoor[]).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setOpdrachtDoor(v)}
-                    className={`btn flex-1 text-xs ${opdrachtDoor === v ? "bg-donker text-white" : "bg-white text-donker border border-[#CFCCC5]"}`}
-                  >
-                    {v === "klant" ? "Klant" : v === "niels" ? "Niels" : "Uitvoerder"}
-                  </button>
-                ))}
-              </div>
+              <Label>Wie gaf opdracht?</Label>
+              <Keuzeknoppen
+                opties={[
+                  { waarde: "klant" as OpdrachtDoor, label: "Klant" },
+                  { waarde: "niels" as OpdrachtDoor, label: "Niels" },
+                  { waarde: "uitvoerder" as OpdrachtDoor, label: "Uitvoerder" },
+                ]}
+                waarde={opdrachtDoor || undefined}
+                onKies={setOpdrachtDoor}
+              />
             </div>
 
             <label className="flex items-center gap-2 text-sm">
@@ -298,22 +272,14 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
 
               {directeUitvoering && (
                 <div className="flex flex-col gap-3 rounded-lg bg-[#FDEEE5] p-3">
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAfrekening("vaste_prijs")}
-                      className={`btn flex-1 text-xs ${afrekening === "vaste_prijs" ? "bg-donker text-white" : "bg-white text-donker border border-[#CFCCC5]"}`}
-                    >
-                      Vaste prijs
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAfrekening("regie")}
-                      className={`btn flex-1 text-xs ${afrekening === "regie" ? "bg-donker text-white" : "bg-white text-donker border border-[#CFCCC5]"}`}
-                    >
-                      Regie
-                    </button>
-                  </div>
+                  <Keuzeknoppen
+                    opties={[
+                      { waarde: "vaste_prijs" as Afrekening, label: "Vaste prijs" },
+                      { waarde: "regie" as Afrekening, label: "Regie" },
+                    ]}
+                    waarde={afrekening || undefined}
+                    onKies={setAfrekening}
+                  />
 
                   {afrekening === "regie" && (
                     <div className="flex flex-col gap-2">
@@ -355,7 +321,7 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
             </div>
 
             <div>
-              <label className="label">Foto&apos;s</label>
+              <Label>Foto&apos;s</Label>
               <div className="grid grid-cols-4 gap-2">
                 {fotoFiles.map((f, i) => (
                   <div key={i} className="flex aspect-square items-center justify-center rounded-lg bg-[#E7E5E0] text-xs text-donker/60">
@@ -373,22 +339,15 @@ export function MeerwerkClient({ data }: { data: MeldingenData }) {
         ) : (
           <section className="card flex flex-col gap-3">
             <div>
-              <label className="label">Oorzaak</label>
-              <div className="flex flex-wrap gap-2">
-                {(["leverancier", "onderaannemer", "klant", "anders"] as Oorzaak[]).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setBlokkadeOorzaak(v)}
-                    className={`btn text-xs ${blokkadeOorzaak === v ? "bg-donker text-white" : "bg-white text-donker border border-[#CFCCC5]"}`}
-                  >
-                    {OORZAAK_LABELS[v]}
-                  </button>
-                ))}
-              </div>
+              <Label>Oorzaak</Label>
+              <Keuzeknoppen
+                opties={(["leverancier", "onderaannemer", "klant", "anders"] as Oorzaak[]).map((v) => ({ waarde: v, label: OORZAAK_LABELS[v] }))}
+                waarde={blokkadeOorzaak || undefined}
+                onKies={setBlokkadeOorzaak}
+              />
             </div>
             <div>
-              <label className="label">Gevolg</label>
+              <Label>Gevolg</Label>
               <textarea
                 rows={3}
                 className="input resize-none"

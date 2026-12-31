@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { laadDashboardData } from "@/lib/dashboard/laadDashboardData";
+import { Voortgangsbalk } from "@/components/Voortgangsbalk";
+import { STATUS_TEKST, statusVoorResultaat } from "@/lib/ui/statuskleuren";
 
 function fmt(n: number): string {
   return n.toLocaleString("nl-NL", { maximumFractionDigits: 1 });
@@ -11,6 +13,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
   const supabase = await createClient();
   const data = await laadDashboardData(supabase, id);
   const { resultaat } = data;
+  const status = statusVoorResultaat(resultaat);
 
   return (
     <div className="min-h-screen pb-6">
@@ -51,7 +54,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
             <span className="text-2xl font-bold">
               {fmt(resultaat.werkelijkeUren)} / {fmt(resultaat.begrootUren)}
             </span>
-            <span className={`text-xs font-semibold ${resultaat.verschilTotNu < 0 ? "text-red-600" : "text-green-600"}`}>
+            <span className={`text-xs font-semibold ${STATUS_TEKST[status]}`}>
               {resultaat.verschilTotNu >= 0
                 ? `${fmt(resultaat.verschilTotNu)} uur voor op begroting`
                 : `${fmt(Math.abs(resultaat.verschilTotNu))} uur over begroting`}
@@ -90,9 +93,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
                   {!g.resultaat.gewogen ? " (niet gewogen)" : ""}
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[#E7E5E0]">
-                <div className="h-2 rounded-full bg-donker" style={{ width: `${g.resultaat.voortgangPercentage ?? 0}%` }} />
-              </div>
+              <Voortgangsbalk percentage={g.resultaat.voortgangPercentage} status={statusVoorResultaat(g.resultaat)} />
               <span className="text-xs text-donker/60">
                 {fmt(g.resultaat.werkelijkeUren)} / {fmt(g.resultaat.begrootUren)} uur · prognose {fmt(g.resultaat.prognoseUren)} uur
               </span>

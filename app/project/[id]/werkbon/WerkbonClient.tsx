@@ -7,6 +7,9 @@ import { datumLabel } from "@/lib/datum";
 import { verstuurWerkbon } from "@/lib/werkbon/actions";
 import { uploadFoto } from "@/lib/storage/uploadFoto";
 import { FotoKnop } from "@/components/FotoKnop";
+import { Urenveld } from "@/components/Urenveld";
+import { Keuzeknoppen } from "@/components/Keuzeknoppen";
+import { Voortgangsbalk } from "@/components/Voortgangsbalk";
 import type { Dagdeel, FotoRow, OfferteRegelRow, WerkbonData } from "@/lib/werkbon/types";
 
 type AanwezigheidState = Record<string, Dagdeel | undefined>;
@@ -23,6 +26,12 @@ interface Draft {
 
 const MAX_UREN_ZONDER_BEVESTIGING = 12;
 const UREN_STAP = 0.25;
+const VOORTGANG_OPTIES = [0, 25, 50, 75, 100].map((v) => ({ waarde: v, label: v === 100 ? "Gereed" : `${v}%` }));
+const AANWEZIGHEID_OPTIES: { waarde: Dagdeel | "uit"; label: string }[] = [
+  { waarde: "heel", label: "Hele dag" },
+  { waarde: "half", label: "Halve dag" },
+  { waarde: "uit", label: "Niet aanwezig" },
+];
 
 function draftKey(projectId: string, datum: string) {
   return `werkbon-draft-${projectId}-${datum}`;
@@ -41,14 +50,6 @@ function laadConcept(projectId: string, datum: string): Draft | null {
 /** Rondt af op een kwartier en voorkomt negatieve waarden. */
 function rondUrenAf(waarde: number): number {
   return Math.max(0, Math.round(waarde / UREN_STAP) * UREN_STAP);
-}
-
-/** Accepteert een komma als decimaalteken. */
-function parseUrenInvoer(tekst: string): number | null {
-  const genormaliseerd = tekst.trim().replace(",", ".");
-  if (genormaliseerd === "") return null;
-  const n = parseFloat(genormaliseerd);
-  return Number.isFinite(n) ? rondUrenAf(n) : null;
 }
 
 export function WerkbonClient({ data }: { data: WerkbonData }) {
@@ -354,7 +355,7 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
         </div>
       </header>
 
-      <main className="flex flex-col gap-4 p-4">
+      <main className="flex flex-col gap-4 p-4 pb-28">
         {data.bestaandeWerkbon && (
           <div className="rounded-xl border border-[#CFCCC5] bg-white px-3 py-2 text-xs text-donker/70">
             Er is al een werkbon voor deze datum -- je wijzigingen worden hieraan toegevoegd.
@@ -391,23 +392,12 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
                   return (
                     <div key={m.id} className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium">{m.naam}</span>
-                      <div className="flex gap-1">
-                        {([
-                          ["heel", "Hele dag"],
-                          ["half", "Halve dag"],
-                          [undefined, "Niet aanwezig"],
-                        ] as const).map(([waarde, label]) => (
-                          <button
-                            key={label}
-                            type="button"
-                            onClick={() => zetAanwezig(m.id, waarde)}
-                            className={`min-h-[44px] rounded-lg border border-[#CFCCC5] px-2 text-xs font-semibold ${
-                              dagdeel === waarde ? "bg-donker text-white" : "bg-white text-donker"
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
+                      <div className="w-[240px]">
+                        <Keuzeknoppen
+                          opties={AANWEZIGHEID_OPTIES}
+                          waarde={dagdeel ?? "uit"}
+                          onKies={(w) => zetAanwezig(m.id, w === "uit" ? undefined : w)}
+                        />
                       </div>
                     </div>
                   );
@@ -520,13 +510,17 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
             </div>
 
             {fout && <p className="text-sm text-red-600">{fout}</p>}
-
-            <button type="button" onClick={() => setSamenvattingTonen(true)} className="btn-primary min-h-[56px] w-full text-base">
-              Werkbon versturen
-            </button>
           </>
         )}
       </main>
+
+      {!samenvattingTonen && (
+        <div className="fixed inset-x-0 bottom-0 border-t border-[#E7E5E0] bg-achtergrond p-4">
+          <button type="button" onClick={() => setSamenvattingTonen(true)} className="btn-primary min-h-[56px] w-full text-base">
+            Werkbon versturen
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -562,7 +556,6 @@ function PostRegel({
   onPasUrenToe: (nieuweWaarde: (huidig: number) => number) => void;
   onWisUren: () => void;
 }) {
-  const [handmatig, setHandmatig] = useState("");
   const begroot = regel.begroot_aantal;
   const overBegroting = begroot != null && begroot > 0 && totaalWerkelijk > begroot;
   const nogTeGaan = begroot != null ? Math.max(0, begroot - totaalWerkelijk) : null;
@@ -579,23 +572,11 @@ function PostRegel({
       </div>
 
       {regel.regelsoort === "normaal" && (
-        <div className="flex gap-1">
-          {[0, 25, 50, 75, 100].map((v) => {
-            const actief = voortgang?.percentage === v;
-            return (
-              <button
-                key={v}
-                type="button"
-                onClick={() => onZetPercentage(v)}
-                className={`min-h-[44px] flex-1 rounded-lg border border-[#CFCCC5] text-xs font-semibold ${
-                  actief ? "bg-donker text-white" : "bg-white text-donker"
-                }`}
-              >
-                {v === 100 ? "Gereed" : `${v}%`}
-              </button>
-            );
-          })}
-        </div>
+        <Keuzeknoppen
+          opties={VOORTGANG_OPTIES}
+          waarde={voortgang?.percentage}
+          onKies={onZetPercentage}
+        />
       )}
 
       {regel.regelsoort === "verrekenpost" && (
@@ -623,40 +604,13 @@ function PostRegel({
         <div className="flex flex-col gap-2 rounded-xl bg-achtergrond p-2">
           <div className="flex flex-wrap gap-2">
             {aanwezigenIds.map((id) => (
-              <label key={id} className="flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#CFCCC5] bg-white px-2 text-xs">
+              <label key={id} className="flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#CFCCC5] bg-white px-3 text-xs">
                 <input type="checkbox" checked={geselecteerd.has(id)} onChange={() => onToggleSelectie(id)} className="h-4 w-4" />
                 {naamPerMedewerker.get(id) ?? "?"} ({fmtUren(urenPerPersoon(id))})
               </label>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {[0.5, 1, 4, 8].map((stap) => (
-              <button
-                key={stap}
-                type="button"
-                onClick={() => onPasUrenToe((huidig) => huidig + stap)}
-                className="min-h-[36px] rounded-lg border border-[#CFCCC5] bg-white px-2 text-xs font-semibold text-donker"
-              >
-                +{fmtUren(stap)}
-              </button>
-            ))}
-            <input
-              type="text"
-              inputMode="decimal"
-              placeholder="typ uren"
-              value={handmatig}
-              onChange={(e) => setHandmatig(e.target.value)}
-              onBlur={() => {
-                const waarde = parseUrenInvoer(handmatig);
-                if (waarde != null) onPasUrenToe(() => waarde);
-                setHandmatig("");
-              }}
-              className="input min-h-[36px] w-20 px-2 py-1 text-xs"
-            />
-            <button type="button" onClick={onWisUren} className="min-h-[36px] rounded-lg border border-[#CFCCC5] bg-white px-2 text-xs font-semibold text-donker/70">
-              Wis
-            </button>
-          </div>
+          <Urenveld onWijzig={onPasUrenToe} onWis={onWisUren} />
         </div>
       )}
     </div>
