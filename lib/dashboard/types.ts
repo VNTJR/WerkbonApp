@@ -1,3 +1,5 @@
+import type { GeaggregeerdResultaat } from "@/lib/berekeningen/voortgang";
+
 export interface DashboardRegel {
   id: string;
   omschrijving: string;
@@ -11,16 +13,16 @@ export interface DashboardGroep {
   id: string;
   label: string;
   regels: DashboardRegel[];
-  gemiddeldePercentage: number | null;
-  begrootUren: number;
-  werkelijkeUren: number;
+  resultaat: GeaggregeerdResultaat;
 }
 
 export interface DashboardData {
   project: { id: string; naam: string };
   groepen: DashboardGroep[];
-  totaalBegrootUren: number;
-  totaalWerkelijkeUren: number;
-  totaalPercentage: number | null;
+  resultaat: GeaggregeerdResultaat;
   regieUrenMeerwerk: number;
+  openMeerwerkAantal: number;
+  totaalInkoop: number;
+  /** true als er een werkbon is met aanwezigen maar zonder geboekte uren -- vermoedelijk vergeten. */
+  urenOntbrekenWaarschuwing: boolean;
 }

@@ -10,8 +10,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const supabase = await createClient();
   const data = await laadDashboardData(supabase, id);
-
-  const verschilUren = data.totaalWerkelijkeUren - data.totaalBegrootUren;
+  const { resultaat } = data;
 
   return (
     <div className="min-h-screen pb-6">
@@ -27,22 +26,53 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
       </header>
 
       <main className="flex flex-col gap-4 p-4">
+        {data.urenOntbrekenWaarschuwing && (
+          <div className="card flex items-center gap-2 border border-amber-300 bg-amber-50 text-sm font-medium text-amber-800">
+            Let op: bij minstens één werkbon was iemand aanwezig, maar zijn er geen uren geboekt. Waarschijnlijk vergeten.
+          </div>
+        )}
+
         <section className="grid grid-cols-2 gap-3">
           <div className="card flex flex-col gap-1">
-            <span className="text-xs font-semibold text-donker/60">GEMIDDELDE VOORTGANG</span>
-            <span className="text-2xl font-bold">{data.totaalPercentage != null ? `${fmt(data.totaalPercentage)}%` : "—"}</span>
+            <span className="text-xs font-semibold text-donker/60">
+              VOORTGANG{!resultaat.gewogen ? " (niet gewogen)" : ""}
+            </span>
+            <span className="text-2xl font-bold">
+              {resultaat.voortgangPercentage != null ? `${fmt(resultaat.voortgangPercentage)}%` : "—"}
+            </span>
+            {resultaat.aantalZonderBegroting > 0 && (
+              <span className="text-xs text-donker/60">
+                {resultaat.aantalZonderBegroting} post(en) zonder begroting, niet meegeteld
+              </span>
+            )}
           </div>
           <div className="card flex flex-col gap-1">
-            <span className="text-xs font-semibold text-donker/60">UREN BEGROOT / WERKELIJK</span>
+            <span className="text-xs font-semibold text-donker/60">UREN WERKELIJK / BEGROOT</span>
             <span className="text-2xl font-bold">
-              {fmt(data.totaalBegrootUren)} / {fmt(data.totaalWerkelijkeUren)}
+              {fmt(resultaat.werkelijkeUren)} / {fmt(resultaat.begrootUren)}
             </span>
-            <span className={`text-xs font-semibold ${verschilUren > 0 ? "text-red-600" : "text-green-600"}`}>
-              {verschilUren > 0 ? "+" : ""}
-              {fmt(verschilUren)} uur t.o.v. begroot
+            <span className={`text-xs font-semibold ${resultaat.verschilTotNu < 0 ? "text-red-600" : "text-green-600"}`}>
+              {resultaat.verschilTotNu >= 0
+                ? `${fmt(resultaat.verschilTotNu)} uur voor op begroting`
+                : `${fmt(Math.abs(resultaat.verschilTotNu))} uur over begroting`}
             </span>
           </div>
-          <div className="card col-span-2 flex flex-col gap-1">
+          <div className="card flex flex-col gap-1">
+            <span className="text-xs font-semibold text-donker/60">PROGNOSE UREN</span>
+            <span className="text-2xl font-bold">{fmt(resultaat.prognoseUren)}</span>
+          </div>
+          <div className="card flex flex-col gap-1">
+            <span className="text-xs font-semibold text-donker/60">OPEN MEERWERK</span>
+            <span className="text-2xl font-bold">{data.openMeerwerkAantal}</span>
+          </div>
+          <div className="card flex flex-col gap-1">
+            <span className="text-xs font-semibold text-donker/60">TOTAAL INKOOP</span>
+            <span className="text-2xl font-bold">
+              {data.totaalInkoop.toLocaleString("nl-NL", { style: "currency", currency: "EUR" })}
+            </span>
+            <span className="text-xs text-donker/60">excl. btw</span>
+          </div>
+          <div className="card flex flex-col gap-1">
             <span className="text-xs font-semibold text-donker/60">REGIE-UREN OP MEERWERK</span>
             <span className="text-2xl font-bold">{fmt(data.regieUrenMeerwerk)} uur</span>
           </div>
@@ -55,13 +85,16 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
             <div key={g.id} className="flex flex-col gap-2 border-b border-[#E7E5E0] pb-3 last:border-0 last:pb-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold">{g.label}</span>
-                <span className="text-sm font-bold">{g.gemiddeldePercentage != null ? `${fmt(g.gemiddeldePercentage)}%` : "—"}</span>
+                <span className="text-sm font-bold">
+                  {g.resultaat.voortgangPercentage != null ? `${fmt(g.resultaat.voortgangPercentage)}%` : "—"}
+                  {!g.resultaat.gewogen ? " (niet gewogen)" : ""}
+                </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-[#E7E5E0]">
-                <div className="h-2 rounded-full bg-donker" style={{ width: `${g.gemiddeldePercentage ?? 0}%` }} />
+                <div className="h-2 rounded-full bg-donker" style={{ width: `${g.resultaat.voortgangPercentage ?? 0}%` }} />
               </div>
               <span className="text-xs text-donker/60">
-                {fmt(g.begrootUren)} uur begroot · {fmt(g.werkelijkeUren)} uur werkelijk
+                {fmt(g.resultaat.werkelijkeUren)} / {fmt(g.resultaat.begrootUren)} uur · prognose {fmt(g.resultaat.prognoseUren)} uur
               </span>
               <div className="flex flex-col gap-1 pt-1">
                 {g.regels.map((r) => (

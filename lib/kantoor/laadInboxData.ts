@@ -11,12 +11,20 @@ const MELDING_SOORT_TITEL: Record<string, string> = {
 };
 
 export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData> {
+  // De *_kantoor_view-views (migratie 0008) filteren zichzelf op rol --
+  // "veld" krijgt hier altijd 0 rijen van terug, ook bij een directe
+  // API-aanroep die de /kantoor-redirect omzeilt. Een PostgREST-embed kan
+  // niet automatisch gedetecteerd worden vanaf een view (zelfde beperking
+  // als eerder bij statushistorie), dus werkbonnen + aanwezigheid worden
+  // apart opgehaald en hieronder handmatig samengevoegd; inkoop_kantoor_view
+  // heeft de leverancier-naam al ingebakken i.p.v. een embed.
   const [
     { data: projecten },
     { data: medewerkers },
     { data: groepen },
     { data: regels },
     { data: werkbonnen },
+    { data: aanwezigheidRaw },
     { data: meldingen },
     { data: inkoopRaw },
     { data: fotos },
@@ -28,25 +36,32 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
     supabase.from("offerte_groepen").select("id, pad, ruimte, fase, deelproject"),
     supabase.from("offerte_regels_view").select("id, omschrijving, regelsoort, eenheid"),
     supabase
-      .from("werkbonnen")
-      .select("id, project_id, datum, opmerking, status, created_at, ingediend_door, werkbon_aanwezigheid(medewerker_id, dagdeel)")
+      .from("werkbonnen_kantoor_view")
+      .select("id, project_id, datum, opmerking, status, created_at, ingediend_door")
       .order("created_at", { ascending: false }),
+    supabase.from("werkbon_aanwezigheid_kantoor_view").select("werkbon_id, medewerker_id, dagdeel"),
     supabase
-      .from("meldingen_view")
+      .from("meldingen_kantoor_view")
       .select(
         "id, project_id, soort, offerte_groep_id, omschrijving, hoeveelheid, eenheid, opdracht_door, klant_geinformeerd, directe_uitvoering, afrekening, oorzaak, status, gemeld_door, gemeld_op"
       )
       .order("gemeld_op", { ascending: false }),
     supabase
-      .from("inkoop")
+      .from("inkoop_kantoor_view")
       .select(
-        "id, project_id, documentsoort, nummer, bedrag_excl, koppelsoort, offerte_groep_id, melding_id, status, geregistreerd_door, created_at, leveranciers(naam)"
+        "id, project_id, documentsoort, nummer, bedrag_excl, koppelsoort, offerte_groep_id, melding_id, status, geregistreerd_door, created_at, leverancier_naam"
       )
       .order("created_at", { ascending: false }),
-    supabase.from("fotos").select("id, opslagpad, werkbon_id, melding_id, inkoop_id"),
-    supabase.from("voortgang").select("werkbon_id, offerte_regel_id, percentage, werkelijk_aantal"),
-    supabase.from("uren").select("werkbon_id, medewerker_id, offerte_regel_id, uren"),
+    supabase.from("fotos_kantoor_view").select("id, opslagpad, werkbon_id, melding_id, inkoop_id"),
+    supabase.from("voortgang_kantoor_view").select("werkbon_id, offerte_regel_id, percentage, werkelijk_aantal"),
+    supabase.from("uren_kantoor_view").select("werkbon_id, medewerker_id, offerte_regel_id, uren"),
   ]);
+
+  const aanwezigheidPerWerkbon = new Map<string, { medewerker_id: string; dagdeel: string }[]>();
+  for (const a of aanwezigheidRaw ?? []) {
+    if (!aanwezigheidPerWerkbon.has(a.werkbon_id)) aanwezigheidPerWerkbon.set(a.werkbon_id, []);
+    aanwezigheidPerWerkbon.get(a.werkbon_id)!.push({ medewerker_id: a.medewerker_id, dagdeel: a.dagdeel });
+  }
 
   const naamPerMedewerker = new Map((medewerkers ?? []).map((m) => [m.id, m.naam]));
   const naamPerProject = new Map((projecten ?? []).map((p) => [p.id, p.naam]));
@@ -90,8 +105,8 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
   const items: InboxItem[] = [];
 
   for (const w of werkbonnen ?? []) {
-    const aanwezigen = (w.werkbon_aanwezigheid ?? [])
-      .map((a: { medewerker_id: string; dagdeel: string }) => `${naamPerMedewerker.get(a.medewerker_id) ?? "?"}${a.dagdeel === "half" ? " (½)" : ""}`)
+    const aanwezigen = (aanwezigheidPerWerkbon.get(w.id) ?? [])
+      .map((a) => `${naamPerMedewerker.get(a.medewerker_id) ?? "?"}${a.dagdeel === "half" ? " (½)" : ""}`)
       .join(", ");
     items.push({
       id: w.id,
@@ -141,7 +156,7 @@ export async function laadInboxData(supabase: WerkbonClient): Promise<InboxData>
   }
 
   for (const i of inkoopRaw ?? []) {
-    const leverancierNaam = (i.leveranciers as unknown as { naam: string } | null)?.naam ?? "Onbekende leverancier";
+    const leverancierNaam = i.leverancier_naam ?? "Onbekende leverancier";
     const gekoppeldAan = i.koppelsoort === "groep"
       ? (i.offerte_groep_id ? labelPerGroep.get(i.offerte_groep_id) ?? "—" : "—")
       : i.koppelsoort === "melding"
