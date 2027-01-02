@@ -88,7 +88,6 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
   const [uren, setUren] = useState<UrenState>(() => conceptInitieel?.uren ?? urenInitieel);
   const [opmerking, setOpmerking] = useState(() => conceptInitieel?.opmerking ?? data.bestaandeWerkbon?.opmerking ?? "");
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [urenSelectie, setUrenSelectie] = useState<Record<string, Set<string>>>({});
   const [fotos, setFotos] = useState<FotoRow[]>(data.bestaandeWerkbon?.fotos ?? []);
   const [fotoUrls, setFotoUrls] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
@@ -167,48 +166,22 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
     setVoortgang((prev) => ({ ...prev, [regelId]: { werkelijk_aantal: aantal } }));
   }
 
-  function toggleUrenSelectie(regelId: string, medewerkerId: string) {
-    setUrenSelectie((prev) => {
-      const huidig = new Set(prev[regelId] ?? aanwezigenVoorRegel(regelId));
-      if (huidig.has(medewerkerId)) huidig.delete(medewerkerId);
-      else huidig.add(medewerkerId);
-      return { ...prev, [regelId]: huidig };
-    });
-  }
+  /** Past `nieuweWaarde(huidig)` toe voor één medewerker op één post, met een bevestiging boven de 12-uursgrens. */
+  function pasUrenToe(medewerkerId: string, regelId: string, nieuweWaarde: (huidig: number) => number) {
+    const huidig = uren[medewerkerId]?.[regelId] ?? 0;
+    const nieuw = rondUrenAf(nieuweWaarde(huidig));
+    const nieuwDagtotaal = dagtotaal(medewerkerId, regelId) + nieuw;
 
-  function aanwezigenVoorRegel(regelId: string): Set<string> {
-    // Standaard iedereen die vandaag aanwezig is geselecteerd -- meestal werkt
-    // de hele ploeg samen aan dezelfde post, uitzonderingen vink je uit.
-    return urenSelectie[regelId] ?? new Set(aanwezigenIds);
-  }
-
-  /** Past `nieuweWaarde(huidig)` toe op elke geselecteerde medewerker voor deze post, met een bevestiging boven de 12-uursgrens. */
-  function pasUrenToe(regelId: string, nieuweWaarde: (huidig: number) => number) {
-    const selectie = Array.from(aanwezigenVoorRegel(regelId));
-    if (selectie.length === 0) return;
-
-    const voorstel = selectie.map((medewerkerId) => {
-      const huidig = uren[medewerkerId]?.[regelId] ?? 0;
-      const nieuw = rondUrenAf(nieuweWaarde(huidig));
-      const nieuwDagtotaal = dagtotaal(medewerkerId, regelId) + nieuw;
-      return { medewerkerId, nieuw, nieuwDagtotaal };
-    });
-
-    const overDeGrens = voorstel.filter((v) => v.nieuwDagtotaal > MAX_UREN_ZONDER_BEVESTIGING);
-    if (overDeGrens.length > 0) {
-      const namen = overDeGrens.map((v) => `${naamPerMedewerker.get(v.medewerkerId) ?? "?"} (${fmtUren(v.nieuwDagtotaal)} uur)`).join(", ");
-      if (!window.confirm(`${namen} komt boven de 12 uur vandaag uit. Toch doorgaan?`)) return;
+    if (nieuwDagtotaal > MAX_UREN_ZONDER_BEVESTIGING) {
+      const naam = naamPerMedewerker.get(medewerkerId) ?? "?";
+      if (!window.confirm(`${naam} komt op ${fmtUren(nieuwDagtotaal)} uur vandaag uit. Toch doorgaan?`)) return;
     }
 
-    setUren((prev) => {
-      const next = { ...prev };
-      for (const v of voorstel) next[v.medewerkerId] = { ...next[v.medewerkerId], [regelId]: v.nieuw };
-      return next;
-    });
+    setUren((prev) => ({ ...prev, [medewerkerId]: { ...prev[medewerkerId], [regelId]: nieuw } }));
   }
 
-  function wisUren(regelId: string) {
-    pasUrenToe(regelId, () => 0);
+  function wisUren(medewerkerId: string, regelId: string) {
+    pasUrenToe(medewerkerId, regelId, () => 0);
   }
 
   async function eenFotoToevoegen(bestand: File): Promise<string | null> {
@@ -425,9 +398,25 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
                     <button
                       type="button"
                       onClick={() => setOpen((p) => ({ ...p, [groep.id]: !isOpen }))}
-                      className="flex items-center justify-between gap-2 text-left"
+                      className="flex min-h-[44px] items-center justify-between gap-2 text-left"
                     >
-                      <span className="text-sm font-semibold">{groep.deelproject ?? groep.fase ?? groep.ruimte}</span>
+                      <span className="flex items-center gap-2">
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                          className={`shrink-0 text-donker/50 ${isOpen ? "rotate-90" : ""}`}
+                        >
+                          <path d="M9 18l6-6-6-6" />
+                        </svg>
+                        <span className="text-sm font-semibold">{groep.deelproject ?? groep.fase ?? groep.ruimte}</span>
+                      </span>
                       <span className="text-xs text-donker/60">{gereed}/{zichtbareRegels.length} gereed</span>
                     </button>
                     {isOpen && (
@@ -441,12 +430,10 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
                             onZetAantal={(a) => zetAantal(regel.id, a)}
                             aanwezigenIds={aanwezigenIds}
                             naamPerMedewerker={naamPerMedewerker}
-                            geselecteerd={aanwezigenVoorRegel(regel.id)}
-                            onToggleSelectie={(mId) => toggleUrenSelectie(regel.id, mId)}
                             urenPerPersoon={(mId) => uren[mId]?.[regel.id] ?? 0}
                             totaalWerkelijk={aanwezigenIds.reduce((s, mId) => s + (uren[mId]?.[regel.id] ?? 0), 0)}
-                            onPasUrenToe={(f) => pasUrenToe(regel.id, f)}
-                            onWisUren={() => wisUren(regel.id)}
+                            onPasUrenToe={(mId, f) => pasUrenToe(mId, regel.id, f)}
+                            onWisUren={(mId) => wisUren(mId, regel.id)}
                           />
                         ))}
                       </div>
@@ -531,8 +518,6 @@ function PostRegel({
   onZetAantal,
   aanwezigenIds,
   naamPerMedewerker,
-  geselecteerd,
-  onToggleSelectie,
   urenPerPersoon,
   totaalWerkelijk,
   onPasUrenToe,
@@ -544,12 +529,10 @@ function PostRegel({
   onZetAantal: (a: number) => void;
   aanwezigenIds: string[];
   naamPerMedewerker: Map<string, string>;
-  geselecteerd: Set<string>;
-  onToggleSelectie: (medewerkerId: string) => void;
   urenPerPersoon: (medewerkerId: string) => number;
   totaalWerkelijk: number;
-  onPasUrenToe: (nieuweWaarde: (huidig: number) => number) => void;
-  onWisUren: () => void;
+  onPasUrenToe: (medewerkerId: string, nieuweWaarde: (huidig: number) => number) => void;
+  onWisUren: (medewerkerId: string) => void;
 }) {
   const begroot = regel.begroot_aantal;
   const overBegroting = begroot != null && begroot > 0 && totaalWerkelijk > begroot;
@@ -596,16 +579,15 @@ function PostRegel({
       )}
 
       {aanwezigenIds.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-xl bg-achtergrond p-2">
-          <div className="flex flex-wrap gap-2">
-            {aanwezigenIds.map((id) => (
-              <label key={id} className="flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#CFCCC5] bg-white px-3 text-xs">
-                <input type="checkbox" checked={geselecteerd.has(id)} onChange={() => onToggleSelectie(id)} className="h-4 w-4" />
-                {naamPerMedewerker.get(id) ?? "?"} ({fmtUren(urenPerPersoon(id))})
-              </label>
-            ))}
-          </div>
-          <Urenveld onWijzig={onPasUrenToe} onWis={onWisUren} />
+        <div className="flex flex-col gap-3 rounded-xl bg-achtergrond p-2">
+          {aanwezigenIds.map((id) => (
+            <div key={id} className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-donker/70">
+                {naamPerMedewerker.get(id) ?? "?"} -- {fmtUren(urenPerPersoon(id))} uur
+              </span>
+              <Urenveld onWijzig={(f) => onPasUrenToe(id, f)} onWis={() => onWisUren(id)} />
+            </div>
+          ))}
         </div>
       )}
     </div>
