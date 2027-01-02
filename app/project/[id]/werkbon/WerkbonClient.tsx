@@ -582,9 +582,12 @@ function PostRegel({
         <div className="flex flex-col gap-3 rounded-xl bg-achtergrond p-2">
           {aanwezigenIds.map((id) => (
             <div key={id} className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-donker/70">
-                {naamPerMedewerker.get(id) ?? "?"} -- {fmtUren(urenPerPersoon(id))} uur
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">{naamPerMedewerker.get(id) ?? "?"}</span>
+                <span className="text-xl font-bold text-donker">
+                  {fmtUren(urenPerPersoon(id))} <span className="text-sm font-semibold text-donker/60">uur</span>
+                </span>
+              </div>
               <Urenveld onWijzig={(f) => onPasUrenToe(id, f)} onWis={() => onWisUren(id)} />
             </div>
           ))}
