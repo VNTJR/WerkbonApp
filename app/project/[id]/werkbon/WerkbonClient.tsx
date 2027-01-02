@@ -27,11 +27,6 @@ interface Draft {
 const MAX_UREN_ZONDER_BEVESTIGING = 12;
 const UREN_STAP = 0.25;
 const VOORTGANG_OPTIES = [0, 25, 50, 75, 100].map((v) => ({ waarde: v, label: v === 100 ? "Gereed" : `${v}%` }));
-const AANWEZIGHEID_OPTIES: { waarde: Dagdeel | "uit"; label: string }[] = [
-  { waarde: "heel", label: "Hele dag" },
-  { waarde: "half", label: "Halve dag" },
-  { waarde: "uit", label: "Niet aanwezig" },
-];
 
 function draftKey(projectId: string, datum: string) {
   return `werkbon-draft-${projectId}-${datum}`;
@@ -386,20 +381,20 @@ export function WerkbonClient({ data }: { data: WerkbonData }) {
                   </button>
                 )}
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2">
                 {data.medewerkers.map((m) => {
-                  const dagdeel = aanwezigheid[m.id];
+                  const aanwezig = aanwezigheid[m.id] !== undefined;
                   return (
-                    <div key={m.id} className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium">{m.naam}</span>
-                      <div className="w-[240px]">
-                        <Keuzeknoppen
-                          opties={AANWEZIGHEID_OPTIES}
-                          waarde={dagdeel ?? "uit"}
-                          onKies={(w) => zetAanwezig(m.id, w === "uit" ? undefined : w)}
-                        />
-                      </div>
-                    </div>
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => zetAanwezig(m.id, aanwezig ? undefined : "heel")}
+                      className={`min-h-[44px] rounded-full border border-donker px-4 text-sm font-semibold ${
+                        aanwezig ? "bg-donker text-white" : "bg-white text-donker"
+                      }`}
+                    >
+                      {m.naam}
+                    </button>
                   );
                 })}
               </div>
@@ -651,9 +646,7 @@ function Samenvatting({
         {aanwezigenIds.length === 0 && <p className="text-sm text-donker/60">Niemand aangevinkt.</p>}
         {aanwezigenIds.map((id) => (
           <div key={id} className="flex items-center justify-between text-sm">
-            <span>
-              {naamPerMedewerker.get(id) ?? "?"} {aanwezigheid[id] === "half" ? "(½ dag)" : ""}
-            </span>
+            <span>{naamPerMedewerker.get(id) ?? "?"}</span>
             <span className="font-semibold">{fmtUren(dagtotaal(id))} uur</span>
           </div>
         ))}
